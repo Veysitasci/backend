@@ -918,15 +918,12 @@ def create_app():
                 except Exception as e:
                     logger.error(f"Error serving app showcase root: {e}")
 
-            from backend.services.server_dashboard import render_server_dashboard
-
-            # api.fikirogrencitoplulugu.org.tr domaini için temiz Quran API dökümantasyonu
-            if host.startswith('api.') or host == 'api.fikirogrencitoplulugu.org.tr':
-                return render_server_dashboard(app)
             portal_index = os.path.join(PORTAL_DIST_DIR, 'index.html')
             is_local = any(h in host for h in ['localhost', '127.0.0.1', '10.', '192.168.', '0.0.0.0'])
 
-            if is_local or not os.path.exists(portal_index):
+            # Yerel geliştirme ve portal index yoksa sunucu paneli sunulur
+            if (is_local or not os.path.exists(portal_index)) and not (host.startswith('api.') or host.startswith('quran.')):
+                from backend.services.server_dashboard import render_server_dashboard
                 return render_server_dashboard(app)
 
             from backend.middleware.prerender import is_bot_request, get_bot_lang, render_bot_page
@@ -942,6 +939,13 @@ def create_app():
             """Dashboard canlı log kayıtlarını döner"""
             from backend.services.server_dashboard import get_server_logs_json
             return get_server_logs_json()
+
+        @app.route('/dashboard', methods=['GET'])
+        @app.route('/server-dashboard', methods=['GET'])
+        def serve_server_status_dashboard():
+            """Geliştirici ve API durum paneli"""
+            from backend.services.server_dashboard import render_server_dashboard
+            return render_server_dashboard(app)
 
         # Register blueprints
         app.register_blueprint(auth_bp)       # /api/register, /api/login, etc.
