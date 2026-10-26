@@ -28,7 +28,7 @@ cd "$BACKEND_DIR"
 VENV_DIR="$BACKEND_DIR/venv"
 LOG_DIR="$BACKEND_DIR/logs"
 DATA_DIR="$BACKEND_DIR/data"
-API_PORT=5000
+API_PORT="${PORT:-5000}"
 
 mkdir -p "$LOG_DIR" "$DATA_DIR"
 
@@ -56,6 +56,13 @@ print_status() {
 setup_environment() {
     echo -e "\n${BOLD}${BLUE}📦 [1/6] Python ve Sanal Ortam (venv) Kontrolü...${NC}"
 
+    if [ -n "$VIRTUAL_ENV" ] && [ -f "$VIRTUAL_ENV/bin/python" ]; then
+        PYTHON_BIN="$VIRTUAL_ENV/bin/python"
+        PIP_BIN="$VIRTUAL_ENV/bin/pip"
+        print_status "ok" "Mevcut Sanal Ortam (Render/Cloud) algılandı: $($PYTHON_BIN --version)"
+        return 0
+    fi
+
     if ! command -v python3 &> /dev/null && command -v apt-get &> /dev/null; then
         echo -e "${YELLOW}Python3 bulunamadı, sistem paketleri yükleniyor...${NC}"
         sudo apt-get update -y && sudo apt-get install -y python3 python3-venv python3-pip curl unzip
@@ -78,6 +85,7 @@ setup_environment() {
 
     print_status "ok" "Python Sanal Ortamı aktif: $($PYTHON_BIN --version)"
 }
+
 
 # 2. Bağımlılıkların Kurulumu
 install_dependencies() {
@@ -170,7 +178,26 @@ start_server() {
     export PYTHONPATH="$BACKEND_DIR:$PYTHONPATH"
     export PYTHONUNBUFFERED=1
 
-    # Gunicorn varsa gunicorn ile yoksa start_server.py ile başlat
+    # Gunicorn binary tespiti
+    local GUNICORN_EXEC="gunicorn"
+    if [ -f "$VENV_DIR/bin/gunicorn" ]; then
+        GUNICORN_EXEC="$VENV_DIR/bin/gunicorn"
+    fi
+
+    # Render / Cloud veya Foreground modu:
+    # Render container'ın kapanmaması için sunucunun ön planda (exec) çalışmasını ve $PORT dinlemesini bekler
+    if [ -n "$RENDER" ] || [ -n "$PORT" ] || [ "$1" = "--foreground" ]; then
+        echo -e "\n${BOLD}${GREEN}🚀 Cloud / Render ortamında Gunicorn ön planda başlatılıyor (Port: $API_PORT)...${NC}"
+        if [ -f "$BACKEND_DIR/scripts/quran_telegram_bot.py" ]; then
+            pkill -f "scripts/quran_telegram_bot.py" 2>/dev/null || true
+            nohup "$PYTHON_BIN" "$BACKEND_DIR/scripts/quran_telegram_bot.py" > "$LOG_DIR/telegram_bot.log" 2>&1 &
+            disown 2>/dev/null || true
+            print_status "ok" "Telegram Botu arka planda aktif edildi."
+        fi
+        exec $GUNICORN_EXEC -c "$BACKEND_DIR/gunicorn.conf.py" wsgi:app
+    fi
+
+    # Normal VPS / Yerel Arka Plan Modu
     if [ -f "$VENV_DIR/bin/gunicorn" ] && [ -f "$BACKEND_DIR/gunicorn.conf.py" ] && [ -f "$BACKEND_DIR/wsgi.py" ]; then
         nohup "$VENV_DIR/bin/gunicorn" -c "$BACKEND_DIR/gunicorn.conf.py" wsgi:app > "$LOG_DIR/gunicorn.log" 2>&1 &
         disown 2>/dev/null || true
@@ -184,6 +211,7 @@ start_server() {
         disown 2>/dev/null || true
         SERVER_MODE="app.py (Development)"
     fi
+
 
     # Sunucunun ayağa kalkmasını bekle (15 sn)
     echo -n "  Sunucu yanıtı bekleniyor: "

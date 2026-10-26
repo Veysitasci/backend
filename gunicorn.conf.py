@@ -7,8 +7,10 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.path.join(BASE_DIR, "logs")
 os.makedirs(LOG_DIR, exist_ok=True)
 
-# Port ve Bind ayarı (0.0.0.0 tüm arayüzleri dinler)
-bind = os.getenv("GUNICORN_BIND", "0.0.0.0:5000")
+# Port ve Bind ayarı (Render/Cloud $PORT ortam değişkenine dinamik uyum)
+PORT = os.getenv("PORT", "5000")
+bind = os.getenv("GUNICORN_BIND", f"0.0.0.0:{PORT}")
+
 workers = int(os.getenv("GUNICORN_WORKERS", max(2, min(4, multiprocessing.cpu_count() // 2 or 2))))
 threads = int(os.getenv("GUNICORN_THREADS", "4"))
 worker_class = os.getenv("GUNICORN_WORKER_CLASS", "gthread")

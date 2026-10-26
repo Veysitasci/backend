@@ -1680,27 +1680,13 @@ def create_app():
 
 
 # ==================== APP INSTANCE & WSGI SUPPORT ====================
+app = create_app()
+
 def get_app():
     """Gunicorn factory fonksiyonu"""
-    return create_app()
+    return app
 
-# Gunicorn doğrudan 'app:app' veya 'app' modülü olarak import ettiğinde:
-if 'gunicorn' in os.environ.get('SERVER_SOFTWARE', '').lower() or any('gunicorn' in str(arg).lower() for arg in sys.argv):
-    app = create_app()
-elif __name__ == '__main__':
-    import ssl
-    app = create_app()
-    
-    ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ssl_context.load_cert_chain(
-        certfile='/etc/ssl/certs/cert.pem',
-        keyfile='/etc/ssl/private/key.pem'
-    )
-    
-    # HTTPS ile çalıştır
-    app.run(
-        host='0.0.0.0',
-        port=5000,
-        ssl_context=ssl_context,
-        debug=False
-    )
+if __name__ == '__main__':
+    port = int(os.getenv('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=False)
+
