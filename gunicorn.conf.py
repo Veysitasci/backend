@@ -24,10 +24,15 @@ keepalive = int(os.getenv("GUNICORN_KEEPALIVE", "30"))
 max_requests = int(os.getenv("GUNICORN_MAX_REQUESTS", "2000"))
 max_requests_jitter = int(os.getenv("GUNICORN_MAX_REQUESTS_JITTER", "200"))
 
-# Log dosyaları (Dinamik ve güvenli yerel dizin)
-accesslog = os.getenv("GUNICORN_ACCESS_LOG", os.path.join(LOG_DIR, "gunicorn-access.log"))
-errorlog = os.getenv("GUNICORN_ERROR_LOG", os.path.join(LOG_DIR, "gunicorn-error.log"))
+# Log yönetimi (Render/Cloud'da doğrudan konsola '-', yerelde log dosyasına)
+if os.getenv("RENDER") or os.getenv("PORT"):
+    accesslog = os.getenv("GUNICORN_ACCESS_LOG", "-")
+    errorlog = os.getenv("GUNICORN_ERROR_LOG", "-")
+else:
+    accesslog = os.getenv("GUNICORN_ACCESS_LOG", os.path.join(LOG_DIR, "gunicorn-access.log"))
+    errorlog = os.getenv("GUNICORN_ERROR_LOG", os.path.join(LOG_DIR, "gunicorn-error.log"))
 loglevel = os.getenv("GUNICORN_LOG_LEVEL", "info")
+
 capture_output = True
 
 preload_app = False

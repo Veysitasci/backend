@@ -24,7 +24,17 @@ if PARENT_DIR not in sys.path:
     sys.path.insert(0, PARENT_DIR)
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
+
+# 'backend' modülünü root dizine bağla (Render/Cloud/Docker uyumluluğu için)
+if 'backend' not in sys.modules:
+    import types
+    backend_pkg = types.ModuleType('backend')
+    backend_pkg.__path__ = [BASE_DIR]
+    backend_pkg.__file__ = os.path.join(BASE_DIR, '__init__.py')
+    sys.modules['backend'] = backend_pkg
+
 load_dotenv(os.path.join(BASE_DIR, '.env'))
+
 
 # ==================== LOGGING SETUP ====================
 os.makedirs('logs', exist_ok=True)
