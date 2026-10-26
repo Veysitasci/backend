@@ -46,8 +46,11 @@ class Config:
     
     if DATABASE_URL and not USE_SQLITE:
         # PostgreSQL (opsiyonel - USE_SQLITE=false olmali)
+        # SQLAlchemy 2.0 için psycopg2 driver'ını açıkça belirt
         if DATABASE_URL.startswith('postgres://'):
-            DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
+            DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql+psycopg2://', 1)
+        elif DATABASE_URL.startswith('postgresql://') and '+psycopg2' not in DATABASE_URL:
+            DATABASE_URL = DATABASE_URL.replace('postgresql://', 'postgresql+psycopg2://', 1)
         
         # SSL mode için URL'yi parse et ve sslmode parametresi ekle
         # Eğer URL'de sslmode yoksa 'require' olarak ekle

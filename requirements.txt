@@ -24,6 +24,7 @@ bs4
 
 # PostgreSQL for Supabase/Railway
 psycopg2-binary>=2.9.10
+psycopg[binary]>=3.1.18
 
 # Document Processing
 pypdfium2==4.24.0
