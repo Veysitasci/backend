@@ -55,6 +55,13 @@ class Config:
             separator = '&' if '?' in DATABASE_URL else '?'
             DATABASE_URL = f"{DATABASE_URL}{separator}sslmode=require"
         
+        connect_args = {
+            'connect_timeout': 10,
+            'sslmode': clean_env_value(os.getenv('POSTGRES_SSL_MODE', 'require'), 'require'),
+        }
+        if 'pooler.supabase.com' not in DATABASE_URL and ':6543' not in DATABASE_URL:
+            connect_args['options'] = '-c timezone=utc -c statement_timeout=30000'
+
         SQLALCHEMY_DATABASE_URI = DATABASE_URL
         SQLALCHEMY_ENGINE_OPTIONS = {
             'pool_pre_ping': True,       # Her sorgu oncesi baglanti kontrolu
@@ -63,16 +70,7 @@ class Config:
             'max_overflow': 25,          # Ekstra baglanti (yogun trafik icin)
             'pool_timeout': 20,          # Baglanti bekleme suresi (sn)
             'pool_use_lifo': True,       # LIFO - son acilan baglantiyi kullan (daha sicak)
-            'connect_args': {
-                'connect_timeout': 10,
-                'options': '-c timezone=utc -c statement_timeout=30000',  # 30sn query timeout
-                # SSL/TLS Security - PostgreSQL için zorunlu
-                'sslmode': clean_env_value(os.getenv('POSTGRES_SSL_MODE', 'require'), 'require'),
-                # Opsiyonel: Client certificate authentication için
-                # 'sslcert': os.getenv('POSTGRES_SSL_CERT'),
-                # 'sslkey': os.getenv('POSTGRES_SSL_KEY'),
-                # 'sslrootcert': os.getenv('POSTGRES_SSL_ROOT_CERT'),
-            }
+            'connect_args': connect_args
         }
     else:
         # SQLite - backend/data klasorunde (varsayilan)
