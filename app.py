@@ -482,6 +482,7 @@ def create_app():
     PUBLIC_ENDPOINTS = [
         '/health', 
         '/api/health', 
+        '/api/system/keep-alive',
         '/api', 
         '/api/fikir',
         '/',                         # Portal Root / Server Dashboard
@@ -583,14 +584,17 @@ def create_app():
                 'status': 403
             }), 403
 
-        # ✅ Keep-Alive Secret kontrolü (GitHub Actions Cron - Güvenlik Duvarı Kapsamında)
-        import hmac
-        _keep_alive_secret = os.getenv('KEEP_ALIVE_SECRET', '')
-        _keep_alive_key = request.headers.get('X-Keep-Alive-Key')
-        if not _keep_alive_key and auth_header.startswith('Bearer '):
-            _keep_alive_key = auth_header.replace('Bearer ', '').strip()
+        # ✅ Yetkilendirme başlığı (Authorization header)
+        auth_header = request.headers.get('Authorization', '')
 
+        # ✅ Keep-Alive Secret kontrolü (GitHub Actions Cron - Güvenlik Duvarı Kapsamında)
         if request.path == '/api/system/keep-alive':
+            import hmac
+            _keep_alive_secret = os.getenv('KEEP_ALIVE_SECRET', '')
+            _keep_alive_key = request.headers.get('X-Keep-Alive-Key')
+            if not _keep_alive_key and auth_header.startswith('Bearer '):
+                _keep_alive_key = auth_header.replace('Bearer ', '').strip()
+
             if _keep_alive_secret and _keep_alive_key and hmac.compare_digest(str(_keep_alive_key), str(_keep_alive_secret)):
                 logger.info(f'✅ [SECURITY] Keep-alive secret allowed - IP: {request.remote_addr}')
                 return None
@@ -601,7 +605,6 @@ def create_app():
         # API Key ve Master Token kontrolü (Developer API ve Master bypass)
         # Client header kontrolünden önce yapılır (Harici API istekleri için)
         api_key = request.headers.get('X-Fikir-Token')
-        auth_header = request.headers.get('Authorization', '')
         if not api_key and auth_header.startswith('Bearer '):
             api_key = auth_header.replace('Bearer ', '').strip()
 
@@ -632,7 +635,7 @@ def create_app():
 
         # Mobil ve Web uygulama header kontrolü
         app_client = request.headers.get('X-App-Client')
-        allowed_clients = ['FIKIR-Mobile-App', 'FIKIR-Web-App', 'FIKIR-Quran-API', 'FIKIR-Telegram-Bot']
+        allowed_clients = ['FIKIR-Mobile-App', 'FIKIR-Web-App', 'FIKIR-Quran-API', 'FIKIR-Telegram-Bot', 'FIKIR-Keep-Alive']
         
         # Eğer header yoksa veya yanlışsa, isteği reddet
         if not app_client or app_client not in allowed_clients:
