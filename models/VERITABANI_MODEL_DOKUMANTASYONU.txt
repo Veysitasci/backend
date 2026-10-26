@@ -1,0 +1,1426 @@
+================================================================================
+VERİTABANI MODELLERİ - PARAMETRE VE İNDEX DOKÜMANTASYONU
+================================================================================
+
+Bu dosya, models klasöründeki tüm veritabanı modellerinin parametrelerini,
+index'lerini ve her parametrenin işlevini açıklar.
+
+================================================================================
+1. USER MODEL (models/user.py)
+================================================================================
+Tablo Adı: users
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Kullanıcı benzersiz ID'si
+
+email (String(120), unique, nullable=False, INDEX)
+  → Kullanıcı e-posta adresi (giriş için)
+
+username (String(80), unique, nullable=False, INDEX)
+  → Kullanıcı adı (giriş ve görüntüleme için)
+
+password_hash (String(255), nullable=False)
+  → Şifre hash'i (bcrypt formatında)
+
+name (String(120))
+  → Tam ad (full_name alias'ı için)
+
+first_name (String(60))
+  → Ad
+
+last_name (String(60))
+  → Soyad
+
+bio (Text)
+  → Kullanıcı biyografisi
+
+location (String(100))
+  → Konum bilgisi
+
+birth_date (Date)
+  → Doğum tarihi
+
+profile_image (Text)
+  → Profil resmi (Base64 data URI formatında)
+
+profile_image_color (String(7), default='#10B981')
+  → Profil cover rengi (hex format)
+
+streak_count (Integer, default=0)
+  → Günlük seri sayısı
+
+total_reads (Integer, default=0)
+  → Toplam okuma sayısı
+
+private_profile (Boolean, default=False)
+  → Profil gizlilik ayarı
+
+university (String(200))
+  → Üniversite adı
+
+faculty (String(200))
+  → Fakülte adı
+
+department (String(200))
+  → Bölüm adı
+
+student_no (String(50), unique, INDEX)
+  → Öğrenci numarası
+
+class_year (String(10))
+  → Sınıf yılı
+
+role (String(20), default='user', nullable=False)
+  → Kullanıcı rolü (user, admin, super_admin)
+
+is_active (Boolean, default=True, nullable=False)
+  → Hesap aktiflik durumu
+
+is_verified (Boolean, default=False, nullable=False)
+  → E-posta doğrulama durumu
+
+email_notifications_enabled (Boolean, default=True, nullable=False)
+  → E-posta bildirim ayarı
+
+is2_f_a_enabled (Boolean, default=False, nullable=False)
+  → İki faktörlü kimlik doğrulama durumu
+
+join_date (DateTime, default=datetime.utcnow, nullable=False)
+  → Kayıt tarihi (created_at alias'ı için)
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+last_login_date (DateTime)
+  → Son giriş tarihi
+
+INDEX'LER:
+---------
+- email: INDEX (unique) - E-posta ile hızlı arama
+- username: INDEX (unique) - Kullanıcı adı ile hızlı arama
+- student_no: INDEX (unique) - Öğrenci numarası ile hızlı arama
+
+
+================================================================================
+2. USER_STATS MODEL (models/user.py)
+================================================================================
+Tablo Adı: user_stats
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → İstatistik kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), unique, nullable=False)
+  → Kullanıcı ID'si (her kullanıcı için tek kayıt)
+
+activities_joined (Integer, default=0)
+  → Katılılan etkinlik sayısı
+
+activities_created (Integer, default=0)
+  → Oluşturulan etkinlik sayısı
+
+total_points (Integer, default=0)
+  → Toplam puan
+
+hatim_completed (Integer, default=0)
+  → Tamamlanan hatim sayısı
+
+pages_read (Integer, default=0)
+  → Okunan sayfa sayısı
+
+qada_prayers_completed (Integer, default=0)
+  → Tamamlanan kaza namazı sayısı
+
+total_app_opens (Integer, default=0)
+  → Toplam uygulama açılış sayısı
+
+daily_app_opens (Integer, default=0)
+  → Bugünkü uygulama açılış sayısı
+
+monthly_app_opens (Integer, default=0)
+  → Bu ayki uygulama açılış sayısı
+
+total_time_spent (Integer, default=0)
+  → Toplam kullanım süresi (saniye)
+
+daily_time_spent (Integer, default=0)
+  → Bugünkü kullanım süresi (saniye)
+
+monthly_time_spent (Integer, default=0)
+  → Bu ayki kullanım süresi (saniye)
+
+last_daily_reset (Date)
+  → Günlük sayaç son sıfırlama tarihi
+
+last_monthly_reset (Date)
+  → Aylık sayaç son sıfırlama tarihi
+
+total_tasbih_count (Integer, default=0)
+  → Toplam tespih sayısı
+
+daily_tasbih_count (Integer, default=0)
+  → Bugünkü tespih sayısı
+
+monthly_tasbih_count (Integer, default=0)
+  → Bu ayki tespih sayısı
+
+tasbih_sessions (Integer, default=0)
+  → Toplam tespih oturumu sayısı
+
+tasbih_time_spent (Integer, default=0)
+  → Tespih'te geçirilen toplam süre (saniye)
+
+total_quran_reads (Integer, default=0)
+  → Toplam sure/sayfa okuma sayısı
+
+daily_quran_reads (Integer, default=0)
+  → Bugünkü sure/sayfa okuma sayısı
+
+monthly_quran_reads (Integer, default=0)
+  → Bu ayki sure/sayfa okuma sayısı
+
+quran_time_spent (Integer, default=0)
+  → Kuran'da geçirilen toplam süre (saniye)
+
+quran_pages_read (Integer, default=0)
+  → Okunan toplam sayfa sayısı
+
+quran_surahs_read (Integer, default=0)
+  → Okunan toplam sure sayısı
+
+total_dua_reads (Integer, default=0)
+  → Toplam dua okuma sayısı
+
+daily_dua_reads (Integer, default=0)
+  → Bugünkü dua okuma sayısı
+
+prayers_tracked (Integer, default=0)
+  → Takip edilen namaz sayısı
+
+prayers_on_time (Integer, default=0)
+  → Vaktinde kılınan namaz sayısı
+
+current_streak (Integer, default=0)
+  → Mevcut seri gün sayısı
+
+longest_streak (Integer, default=0)
+  → En uzun seri gün sayısı
+
+last_activity_date (Date)
+  → Son aktivite tarihi
+
+is_username_visible (Boolean, default=True)
+  → Kullanıcı adı görünürlük ayarı
+
+is_name_visible (Boolean, default=True)
+  → İsim görünürlük ayarı
+
+is_location_visible (Boolean, default=False)
+  → Konum görünürlük ayarı
+
+is_birth_date_visible (Boolean, default=False)
+  → Doğum tarihi görünürlük ayarı
+
+is_bio_visible (Boolean, default=True)
+  → Biyografi görünürlük ayarı
+
+allow_emails (Boolean, default=True)
+  → E-posta izni
+
+is_online_visible (Boolean, default=True)
+  → Çevrimiçi durumu görünürlük ayarı
+
+is_private (Boolean, default=False)
+  → Genel gizlilik ayarı
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- user_id: UNIQUE - Her kullanıcı için tek istatistik kaydı
+
+
+================================================================================
+3. USER_ACTIVITY_LOG MODEL (models/user.py)
+================================================================================
+Tablo Adı: user_activity_log
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Log kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+date (Date, nullable=False, INDEX)
+  → Aktivite tarihi
+
+app_opens (Integer, default=0)
+  → Günlük uygulama açılış sayısı
+
+time_spent (Integer, default=0)
+  → Günlük kullanım süresi (saniye)
+
+tasbih_count (Integer, default=0)
+  → Günlük tespih sayısı
+
+quran_reads (Integer, default=0)
+  → Günlük Kuran okuma sayısı
+
+dua_reads (Integer, default=0)
+  → Günlük dua okuma sayısı
+
+prayers_tracked (Integer, default=0)
+  → Günlük takip edilen namaz sayısı
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- date: INDEX - Tarih bazlı sorgular için
+- idx_user_activity_log_user_date: COMPOSITE INDEX (user_id, date) - Kullanıcı ve tarih birlikte sorgular için
+- UNIQUE CONSTRAINT: (user_id, date) - Bir kullanıcı için bir günde tek kayıt
+
+
+================================================================================
+4. USER_QADA MODEL (models/user.py)
+================================================================================
+Tablo Adı: user_qada
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Kaza namazı yapılandırma ID'si
+
+user_id (Integer, ForeignKey('users.id'), unique, nullable=False)
+  → Kullanıcı ID'si (her kullanıcı için tek yapılandırma)
+
+baluh_year (Integer)
+  → Baluh (ergenlik) yaşı - yıl
+
+baluh_month (Integer)
+  → Baluh (ergenlik) yaşı - ay
+
+intervals (JSON)
+  → Aralıklar (intervals) - JSON formatında
+
+selected_mode (String(20), default='medium')
+  → Seçilen mod (easy, medium, hard)
+
+total_missed_days (Integer, default=0)
+  → Toplam kaçırılan gün sayısı
+
+total_rakats_needed (Integer, default=0)
+  → Toplam gereken rekat sayısı
+
+daily_capacity (Integer, default=0)
+  → Günlük kapasite
+
+estimated_end_date (String(50))
+  → Tahmini bitiş tarihi (ISO date string)
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- user_id: UNIQUE - Her kullanıcı için tek yapılandırma
+
+
+================================================================================
+5. USER_QADA_DAILY MODEL (models/user.py)
+================================================================================
+Tablo Adı: user_qada_daily
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Günlük kayıt ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False)
+  → Kullanıcı ID'si
+
+date (String(10), nullable=False)
+  → Tarih (YYYY-MM-DD formatında)
+
+daily_data (JSON)
+  → Günlük veriler (JSON formatında - her namaz için completedRakats bilgisi)
+
+extra_rakats (JSON)
+  → Ekstra rekatlar (JSON formatında)
+
+fajr_rakats (Integer, default=0)
+  → Sabah namazı rekat sayısı
+
+dhuhr_rakats (Integer, default=0)
+  → Öğle namazı rekat sayısı
+
+asr_rakats (Integer, default=0)
+  → İkindi namazı rekat sayısı
+
+maghrib_rakats (Integer, default=0)
+  → Akşam namazı rekat sayısı
+
+isha_rakats (Integer, default=0)
+  → Yatsı namazı rekat sayısı
+
+total_rakats (Integer, default=0)
+  → Toplam rekat sayısı
+
+total_rakats_today (Integer, default=0)
+  → Bugünkü toplam rekat sayısı
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- idx_user_qada_daily_user_date: COMPOSITE INDEX (user_id, date) - Kullanıcı ve tarih birlikte sorgular için
+- UNIQUE CONSTRAINT: (user_id, date) - Bir kullanıcı için bir günde tek kayıt
+
+
+================================================================================
+6. USER_PRAYER_DAILY MODEL (models/user.py)
+================================================================================
+Tablo Adı: user_prayer_daily
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Günlük namaz kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+date (String(10), nullable=False, INDEX)
+  → Tarih (YYYY-MM-DD formatında)
+
+prayers (JSON, default={})
+  → Namazlar (JSON formatında - her vakit için sünnet, farz, son sünnet)
+
+qada_prayers (JSON, default={})
+  → Kaza namazları (JSON formatında - sadece farzlar)
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- date: INDEX - Tarih bazlı sorgular için
+- idx_user_prayer_daily_user_date: COMPOSITE INDEX (user_id, date) - Kullanıcı ve tarih birlikte sorgular için
+- UNIQUE CONSTRAINT: (user_id, date) - Bir kullanıcı için bir günde tek kayıt
+
+
+================================================================================
+7. BADGE MODEL (models/user.py)
+================================================================================
+Tablo Adı: badge
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Rozet ID'si
+
+criteria (String(50), unique, nullable=False)
+  → Rozet kriteri (first_login, streak_3, vb.)
+
+name (String(100), nullable=False)
+  → Rozet adı
+
+icon (String(10))
+  → Rozet ikonu (Emoji veya icon)
+
+description (Text)
+  → Rozet açıklaması
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- criteria: UNIQUE - Kriter bazlı benzersizlik
+
+
+================================================================================
+8. USER_BADGE MODEL (models/user.py)
+================================================================================
+Tablo Adı: user_badge
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Kullanıcı rozet kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False)
+  → Kullanıcı ID'si
+
+badge_id (Integer, ForeignKey('badge.id'), nullable=False)
+  → Rozet ID'si
+
+earned_at (DateTime, default=datetime.utcnow, nullable=False)
+  → Kazanılma tarihi
+
+INDEX'LER:
+---------
+- UNIQUE CONSTRAINT: (user_id, badge_id) - Bir kullanıcı aynı rozeti sadece bir kez kazanabilir
+
+
+================================================================================
+9. USER_TASBIH MODEL (models/tasbih.py)
+================================================================================
+Tablo Adı: user_tasbih
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Tespih kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+tasbih_type (String(50), nullable=False, INDEX)
+  → Tespih türü (subhanallah, alhamdulillah, vb.)
+
+tasbih_name (String(100), nullable=False)
+  → Tespih adı
+
+count (Integer, default=0)
+  → Bu oturumdaki sayı
+
+total_count (Integer, default=0)
+  → Toplam sayı (tüm zamanlar)
+
+target (Integer, default=33)
+  → Hedef sayı
+
+mode (String(20), default='normal')
+  → Mod (normal veya realistic)
+
+session_start (DateTime, default=datetime.utcnow)
+  → Oturum başlangıç zamanı
+
+last_updated (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, INDEX)
+  → Son güncelleme zamanı
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+INDEX'LER:
+---------
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- tasbih_type: INDEX - Tespih türü bazlı sorgular için
+- last_updated: INDEX - Son güncelleme bazlı sorgular için
+
+
+================================================================================
+10. TASBIH_SESSION MODEL (models/tasbih.py)
+================================================================================
+Tablo Adı: tasbih_session
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Tespih oturum kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+tasbih_type (String(50), nullable=False)
+  → Tespih türü
+
+tasbih_name (String(100), nullable=False)
+  → Tespih adı
+
+count (Integer, default=0)
+  → Oturum sayısı
+
+duration_seconds (Integer, default=0)
+  → Oturum süresi (saniye)
+
+started_at (DateTime, default=datetime.utcnow, INDEX)
+  → Başlangıç zamanı
+
+ended_at (DateTime, nullable=True)
+  → Bitiş zamanı
+
+INDEX'LER:
+---------
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- started_at: INDEX - Başlangıç zamanı bazlı sorgular için
+
+
+================================================================================
+11. HATIM MODEL (models/hatim.py)
+================================================================================
+Tablo Adı: hatim
+
+PARAMETRELER:
+-----------
+id (String(16), Primary Key)
+  → Hatim benzersiz ID'si
+
+isim (String(100), nullable=False)
+  → Hatim adı
+
+olusturan (String(80), nullable=False)
+  → Oluşturan kullanıcı adı
+
+olusturan_user_id (Integer, ForeignKey('users.id'), nullable=True)
+  → Oluşturan kullanıcı ID'si
+
+olusturulma_tarihi (DateTime, default=datetime.utcnow, INDEX)
+  → Oluşturulma tarihi
+
+son_guncelleme (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+gizli (Boolean, default=False, nullable=False, INDEX)
+  → Gizlilik durumu
+
+INDEX'LER:
+---------
+- olusturulma_tarihi: INDEX - Tarih bazlı sorgular için
+- gizli: INDEX - Gizlilik durumu bazlı sorgular için
+
+
+================================================================================
+12. HATIM_PART MODEL (models/hatim.py)
+================================================================================
+Tablo Adı: hatim_part
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Cüz parçası ID'si
+
+hatim_id (String(16), ForeignKey('hatim.id'), nullable=False, INDEX)
+  → Hatim ID'si
+
+cuz_no (Integer, nullable=False)
+  → Cüz numarası
+
+durum (String(20), default='Boş')
+  → Durum (Boş, Alındı, Okundu)
+
+atanan_kullanici (String(80), nullable=True, INDEX)
+  → Atanan kullanıcı adı
+
+alinma_tarihi (DateTime, nullable=True)
+  → Alınma tarihi
+
+okunma_tarihi (DateTime, nullable=True)
+  → Okunma tarihi
+
+INDEX'LER:
+---------
+- hatim_id: INDEX - Hatim bazlı sorgular için
+- atanan_kullanici: INDEX - Kullanıcı bazlı sorgular için
+- ix_hatim_part_hatim_cuz: COMPOSITE INDEX (hatim_id, cuz_no) - Hatim ve cüz birlikte sorgular için
+
+
+================================================================================
+13. HATIM_JOIN_REQUEST MODEL (models/hatim.py)
+================================================================================
+Tablo Adı: hatim_join_request
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Katılım isteği ID'si
+
+hatim_id (String(16), ForeignKey('hatim.id'), nullable=False, INDEX)
+  → Hatim ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=True)
+  → Kullanıcı ID'si (misafir için null)
+
+username (String(80), nullable=False)
+  → Kullanıcı adı (misafir için)
+
+status (String(20), default='pending')
+  → Durum (pending, approved, rejected)
+
+created_at (DateTime, default=datetime.utcnow, INDEX)
+  → Oluşturulma tarihi
+
+responded_at (DateTime, nullable=True)
+  → Yanıtlanma tarihi
+
+INDEX'LER:
+---------
+- hatim_id: INDEX - Hatim bazlı sorgular için
+- created_at: INDEX - Tarih bazlı sorgular için
+
+
+================================================================================
+14. EVENT MODEL (models/event.py)
+================================================================================
+Tablo Adı: events
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key, autoincrement)
+  → Etkinlik ID'si
+
+title (String(255), nullable=False)
+  → Etkinlik başlığı
+
+description (Text, nullable=False)
+  → Etkinlik açıklaması
+
+event_date (Date, nullable=False, INDEX)
+  → Etkinlik tarihi
+
+event_time (String(10), nullable=False)
+  → Etkinlik saati
+
+location (String(255), nullable=False)
+  → Etkinlik konumu
+
+category (String(50), nullable=False, default='etkinlik')
+  → Kategori (sohbet, seminer, etkinlik, sosyal, kültürel)
+
+image (String(500), nullable=True)
+  → Etkinlik görseli URL'i
+
+poster (String(500), nullable=True)
+  → Etkinlik poster URL'i
+
+photos (JSON, nullable=True)
+  → Etkinlik fotoğrafları (JSON array)
+
+capacity (Integer, default=50)
+  → Kapasite
+
+registered_count (Integer, default=0)
+  → Kayıtlı katılımcı sayısı
+
+is_published (Boolean, default=True)
+  → Yayınlanma durumu
+
+is_featured (Boolean, default=False)
+  → Öne çıkarılma durumu
+
+created_by (Integer, ForeignKey('users.id'), nullable=True, INDEX)
+  → Oluşturan kullanıcı ID'si
+
+reminder_24h_sent (Boolean, default=False)
+  → 24 saat öncesi hatırlatma gönderildi mi
+
+reminder_12h_sent (Boolean, default=False)
+  → 12 saat öncesi hatırlatma gönderildi mi
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- event_date: INDEX - Tarih bazlı sorgular için
+- created_by: INDEX - Oluşturan kullanıcı bazlı sorgular için
+
+
+================================================================================
+15. EVENT_PARAMETER MODEL (models/event.py)
+================================================================================
+Tablo Adı: event_parameters
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key, autoincrement)
+  → Parametre ID'si
+
+event_id (Integer, ForeignKey('events.id'), nullable=False, INDEX)
+  → Etkinlik ID'si
+
+name (String(100), nullable=False)
+  → Parametre adı
+
+value (Text, nullable=True)
+  → Parametre değeri
+
+data_type (String(20), default='string', nullable=False)
+  → Veri tipi
+
+INDEX'LER:
+---------
+- event_id: INDEX - Etkinlik bazlı sorgular için
+
+
+================================================================================
+16. EVENT_PARTICIPANT MODEL (models/event.py)
+================================================================================
+Tablo Adı: event_participants
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Katılımcı kaydı ID'si
+
+event_id (Integer, ForeignKey('events.id'), nullable=False, INDEX)
+  → Etkinlik ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=True, INDEX)
+  → Kullanıcı ID'si (misafir için null)
+
+guest_name (String(100), nullable=True)
+  → Misafir adı
+
+guest_surname (String(100), nullable=True)
+  → Misafir soyadı
+
+guest_password (String(255), nullable=True)
+  → Misafir şifresi
+
+status (String(20), default='registered')
+  → Durum
+
+created_at (DateTime, default=datetime.utcnow, nullable=False)
+  → Oluşturulma tarihi
+
+registered_at (DateTime, default=datetime.utcnow)
+  → Kayıt tarihi
+
+name (String(100), nullable=True)
+  → Ad (legacy)
+
+email (String(120), nullable=True)
+  → E-posta (legacy)
+
+notified (Boolean, default=False)
+  → Bildirim gönderildi mi
+
+INDEX'LER:
+---------
+- event_id: INDEX - Etkinlik bazlı sorgular için
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- ix_event_participant_event_user: COMPOSITE INDEX (event_id, user_id) - Etkinlik ve kullanıcı birlikte sorgular için
+- ix_event_participant_event_email: COMPOSITE INDEX (event_id, email) - Etkinlik ve e-posta birlikte sorgular için
+
+
+================================================================================
+17. QUESTION MODEL (models/question.py)
+================================================================================
+Tablo Adı: questions
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Soru ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Soru sahibi kullanıcı ID'si
+
+title (String(500), nullable=False)
+  → Soru başlığı
+
+content (Text, nullable=False)
+  → Soru içeriği
+
+category (String(50), default='genel')
+  → Kategori (genel, fıkıh, akide, siyer, vb.)
+
+images (Text)
+  → Görseller (JSON string formatında)
+
+upvotes (Integer, default=0, INDEX)
+  → Beğeni sayısı
+
+downvotes (Integer, default=0)
+  → Beğenmeme sayısı
+
+views (Integer, default=0)
+  → Görüntülenme sayısı
+
+comment_count (Integer, default=0)
+  → Yorum sayısı
+
+is_answered (Boolean, default=False)
+  → Cevaplandı mı
+
+is_pinned (Boolean, default=False)
+  → Sabitlendi mi
+
+is_locked (Boolean, default=False)
+  → Kilitlendi mi
+
+is_deleted (Boolean, default=False)
+  → Silindi mi
+
+created_at (DateTime, default=datetime.utcnow, nullable=False, INDEX)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- upvotes: INDEX - Beğeni bazlı sıralama için
+- created_at: INDEX - Tarih bazlı sorgular için
+
+
+================================================================================
+18. QUESTION_COMMENT MODEL (models/question.py)
+================================================================================
+Tablo Adı: question_comments
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Yorum ID'si
+
+question_id (Integer, ForeignKey('questions.id'), nullable=False, INDEX)
+  → Soru ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Yorum sahibi kullanıcı ID'si
+
+parent_id (Integer, ForeignKey('question_comments.id'), nullable=True)
+  → Üst yorum ID'si (yanıt için)
+
+content (Text, nullable=False)
+  → Yorum içeriği
+
+upvotes (Integer, default=0)
+  → Beğeni sayısı
+
+downvotes (Integer, default=0)
+  → Beğenmeme sayısı
+
+is_accepted (Boolean, default=False)
+  → Soru sahibi tarafından kabul edildi mi
+
+is_deleted (Boolean, default=False)
+  → Silindi mi
+
+created_at (DateTime, default=datetime.utcnow, nullable=False, INDEX)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- question_id: INDEX - Soru bazlı sorgular için
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- created_at: INDEX - Tarih bazlı sorgular için
+
+
+================================================================================
+19. QUESTION_VOTE MODEL (models/question.py)
+================================================================================
+Tablo Adı: question_votes
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Oylama kaydı ID'si
+
+question_id (Integer, ForeignKey('questions.id'), nullable=False, INDEX)
+  → Soru ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+vote_type (String(10), nullable=False)
+  → Oylama tipi (upvote veya downvote)
+
+created_at (DateTime, default=datetime.utcnow, nullable=False)
+  → Oluşturulma tarihi
+
+INDEX'LER:
+---------
+- question_id: INDEX - Soru bazlı sorgular için
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- UNIQUE CONSTRAINT: (question_id, user_id) - Bir kullanıcı bir soruya sadece bir kez oy verebilir
+
+
+================================================================================
+20. COMMENT_VOTE MODEL (models/question.py)
+================================================================================
+Tablo Adı: comment_votes
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Oylama kaydı ID'si
+
+comment_id (Integer, ForeignKey('question_comments.id'), nullable=False, INDEX)
+  → Yorum ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+vote_type (String(10), nullable=False)
+  → Oylama tipi (upvote veya downvote)
+
+created_at (DateTime, default=datetime.utcnow, nullable=False)
+  → Oluşturulma tarihi
+
+INDEX'LER:
+---------
+- comment_id: INDEX - Yorum bazlı sorgular için
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- UNIQUE CONSTRAINT: (comment_id, user_id) - Bir kullanıcı bir yoruma sadece bir kez oy verebilir
+
+
+================================================================================
+21. LEADERBOARD_ENTRY MODEL (models/leaderboard.py)
+================================================================================
+Tablo Adı: leaderboard
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Liderlik tablosu kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, unique, INDEX)
+  → Kullanıcı ID'si (her kullanıcı için tek kayıt)
+
+reading_points (Integer, default=0)
+  → Okuma puanları (total_reads * 10)
+
+streak_points (Integer, default=0)
+  → Seri puanları (streak * 5)
+
+activity_points (Integer, default=0)
+  → Etkinlik katılım puanları
+
+hatim_points (Integer, default=0)
+  → Hatim tamamlama puanları
+
+tasbih_points (Integer, default=0)
+  → Tespih puanları
+
+total_points (Integer, default=0, INDEX)
+  → Toplam puan (otomatik hesaplanır)
+
+rank (Integer, default=0, INDEX)
+  → Sıralama
+
+previous_rank (Integer, default=0)
+  → Önceki sıralama (değişim takibi için)
+
+total_reads (Integer, default=0)
+  → Toplam okuma sayısı
+
+current_streak (Integer, default=0)
+  → Mevcut seri gün sayısı
+
+longest_streak (Integer, default=0)
+  → En uzun seri gün sayısı
+
+activities_joined (Integer, default=0)
+  → Katılılan etkinlik sayısı
+
+hatims_completed (Integer, default=0)
+  → Tamamlanan hatim sayısı
+
+tasbihs_completed (Integer, default=0)
+  → Tamamlanan tespih sayısı
+
+level (Integer, default=1)
+  → Kullanıcı seviyesi
+
+experience (Integer, default=0)
+  → Deneyim puanı
+
+experience_to_next_level (Integer, default=100)
+  → Bir sonraki seviyeye gereken XP
+
+last_updated (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, INDEX)
+  → Son güncelleme tarihi
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+INDEX'LER:
+---------
+- user_id: UNIQUE, INDEX - Her kullanıcı için tek kayıt ve hızlı arama
+- total_points: INDEX - Puan bazlı sıralama için
+- rank: INDEX - Sıralama bazlı sorgular için
+- last_updated: INDEX - Son güncelleme bazlı sorgular için
+
+
+================================================================================
+22. LEADERBOARD_HISTORY MODEL (models/leaderboard.py)
+================================================================================
+Tablo Adı: leaderboard_history
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Geçmiş kaydı ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+period_type (String(20), nullable=False)
+  → Dönem tipi (weekly, monthly, yearly)
+
+period_start (Date, nullable=False, INDEX)
+  → Dönem başlangıç tarihi
+
+period_end (Date, nullable=False)
+  → Dönem bitiş tarihi
+
+total_points (Integer, default=0)
+  → O dönemdeki toplam puan
+
+rank (Integer, default=0)
+  → O dönemdeki sıralama
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+INDEX'LER:
+---------
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- period_start: INDEX - Dönem başlangıç tarihi bazlı sorgular için
+
+
+================================================================================
+23. WEEKLY_TOPIC MODEL (models/content.py)
+================================================================================
+Tablo Adı: weekly_topic
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Haftalık konu ID'si
+
+title (String(100), nullable=False)
+  → Konu başlığı
+
+content (Text, nullable=False)
+  → Konu içeriği
+
+active (Boolean, default=True)
+  → Aktif mi
+
+start_date (Date, default=datetime.utcnow)
+  → Başlangıç tarihi
+
+INDEX'LER:
+---------
+- Yok
+
+
+================================================================================
+24. SPECIAL_DAY MODEL (models/content.py)
+================================================================================
+Tablo Adı: special_day
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Özel gün ID'si
+
+name (String(100), nullable=False)
+  → Özel gün adı
+
+date (Date, nullable=False)
+  → Tarih
+
+message (String(255))
+  → Mesaj
+
+INDEX'LER:
+---------
+- Yok
+
+
+================================================================================
+25. EVENT_PHOTO_COMMENT MODEL (models/event_photo.py)
+================================================================================
+Tablo Adı: event_photo_comments
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Yorum ID'si
+
+event_id (Integer, ForeignKey('events.id'), nullable=False, INDEX)
+  → Etkinlik ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+photo_index (Integer, nullable=False)
+  → Fotoğraf index'i (photos array'indeki index)
+
+content (Text, nullable=False)
+  → Yorum içeriği
+
+created_at (DateTime, default=datetime.utcnow, nullable=False, INDEX)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- event_id: INDEX - Etkinlik bazlı sorgular için
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- created_at: INDEX - Tarih bazlı sorgular için
+
+
+================================================================================
+26. EVENT_PHOTO_FAVORITE MODEL (models/event_photo.py)
+================================================================================
+Tablo Adı: event_photo_favorites
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Favori kaydı ID'si
+
+event_id (Integer, ForeignKey('events.id'), nullable=False, INDEX)
+  → Etkinlik ID'si
+
+user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Kullanıcı ID'si
+
+photo_index (Integer, nullable=False)
+  → Fotoğraf index'i (photos array'indeki index)
+
+created_at (DateTime, default=datetime.utcnow, nullable=False, INDEX)
+  → Oluşturulma tarihi
+
+INDEX'LER:
+---------
+- event_id: INDEX - Etkinlik bazlı sorgular için
+- user_id: INDEX - Kullanıcı bazlı sorgular için
+- created_at: INDEX - Tarih bazlı sorgular için
+- UNIQUE CONSTRAINT: (event_id, user_id, photo_index) - Bir kullanıcı bir fotoğrafı sadece bir kez favorilere ekleyebilir
+
+
+================================================================================
+27. GUEST_PROFILE MODEL (models/guest.py)
+================================================================================
+Tablo Adı: guest_profile
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Misafir profil ID'si
+
+hatim_id (String(16), ForeignKey('hatim.id'), nullable=False, INDEX)
+  → Hatim ID'si
+
+guest_name (String(80), nullable=False, INDEX)
+  → Misafir adı
+
+browser_fingerprint (String(64), nullable=True, INDEX)
+  → Tarayıcı parmak izi (opsiyonel)
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+last_active (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son aktiflik tarihi
+
+INDEX'LER:
+---------
+- hatim_id: INDEX - Hatim bazlı sorgular için
+- guest_name: INDEX - Misafir adı bazlı sorgular için
+- browser_fingerprint: INDEX - Parmak izi bazlı sorgular için
+- ix_guest_hatim_name: COMPOSITE INDEX (hatim_id, guest_name) - Hatim ve misafir adı birlikte sorgular için
+
+
+================================================================================
+28. CONTACT MODEL (models/other.py)
+================================================================================
+Tablo Adı: contacts
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → İletişim mesajı ID'si
+
+name (String(255), nullable=False)
+  → Gönderen adı
+
+email (String(255), nullable=False, INDEX)
+  → Gönderen e-posta adresi
+
+phone (String(50), nullable=True)
+  → Gönderen telefon numarası
+
+subject (String(500), nullable=False)
+  → Mesaj konusu
+
+message (Text, nullable=False)
+  → Mesaj içeriği
+
+status (String(20), default='new')
+  → Durum (new, read, replied, archived)
+
+is_replied (Boolean, default=False)
+  → Yanıtlandı mı
+
+reply_message (Text, nullable=True)
+  → Yanıt mesajı
+
+replied_at (DateTime, nullable=True)
+  → Yanıtlanma tarihi
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- email: INDEX - E-posta bazlı sorgular için
+
+
+================================================================================
+29. GALLERY MODEL (models/other.py)
+================================================================================
+Tablo Adı: gallery
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Galeri resmi ID'si
+
+title (String(255), nullable=False)
+  → Resim başlığı
+
+description (Text, nullable=True)
+  → Resim açıklaması
+
+image_path (String(500), nullable=False)
+  → Resim dosya yolu
+
+category (String(50), default='diğer')
+  → Kategori
+
+event_id (Integer, ForeignKey('events.id'), nullable=True, INDEX)
+  → Etkinlik ID'si (opsiyonel)
+
+uploaded_by (Integer, ForeignKey('users.id'), nullable=True, INDEX)
+  → Yükleyen kullanıcı ID'si
+
+is_published (Boolean, default=True)
+  → Yayınlanma durumu
+
+created_at (DateTime, default=datetime.utcnow)
+  → Oluşturulma tarihi
+
+updated_at (DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+  → Son güncelleme tarihi
+
+INDEX'LER:
+---------
+- event_id: INDEX - Etkinlik bazlı sorgular için
+- uploaded_by: INDEX - Yükleyen kullanıcı bazlı sorgular için
+
+
+================================================================================
+30. ADMIN_LOG MODEL (models/other.py)
+================================================================================
+Tablo Adı: admin_logs
+
+PARAMETRELER:
+-----------
+id (Integer, Primary Key)
+  → Admin log kaydı ID'si
+
+admin_user_id (Integer, ForeignKey('users.id'), nullable=False, INDEX)
+  → Admin kullanıcı ID'si
+
+action (String(100), nullable=False)
+  → İşlem adı
+
+target_user_id (Integer, ForeignKey('users.id'), nullable=True, INDEX)
+  → Hedef kullanıcı ID'si (opsiyonel)
+
+target_activity_id (Integer, ForeignKey('events.id'), nullable=True, INDEX)
+  → Hedef etkinlik ID'si (opsiyonel)
+
+description (Text, nullable=True)
+  → İşlem açıklaması
+
+ip_address (String(45), nullable=True)
+  → IP adresi
+
+user_agent (String(255), nullable=True)
+  → Kullanıcı ajanı
+
+timestamp (DateTime, default=datetime.utcnow, INDEX)
+  → İşlem zamanı
+
+INDEX'LER:
+---------
+- admin_user_id: INDEX - Admin kullanıcı bazlı sorgular için
+- target_user_id: INDEX - Hedef kullanıcı bazlı sorgular için
+- target_activity_id: INDEX - Hedef etkinlik bazlı sorgular için
+- timestamp: INDEX - Zaman bazlı sorgular için
+
+
+================================================================================
+ÖZET - INDEX TİPLERİ
+================================================================================
+
+1. PRIMARY KEY: Her tabloda id kolonu (otomatik index)
+2. UNIQUE INDEX: Benzersizlik sağlar (email, username, student_no, vb.)
+3. SINGLE INDEX: Tek kolon üzerinde hızlı arama (user_id, date, vb.)
+4. COMPOSITE INDEX: Birden fazla kolon birlikte sorgulanırken performans için
+   - idx_user_activity_log_user_date (user_id, date)
+   - idx_user_qada_daily_user_date (user_id, date)
+   - idx_user_prayer_daily_user_date (user_id, date)
+   - ix_hatim_part_hatim_cuz (hatim_id, cuz_no)
+   - ix_event_participant_event_user (event_id, user_id)
+   - ix_event_participant_event_email (event_id, email)
+   - ix_guest_hatim_name (hatim_id, guest_name)
+5. UNIQUE CONSTRAINT: Birden fazla kolon birlikte benzersizlik sağlar
+   - (user_id, badge_id) - UserBadge
+   - (user_id, date) - UserActivityLog, UserQadaDaily, UserPrayerDaily
+   - (question_id, user_id) - QuestionVote
+   - (comment_id, user_id) - CommentVote
+   - (event_id, user_id, photo_index) - EventPhotoFavorite
+
+================================================================================
+NOTLAR
+================================================================================
+
+- Tüm modellerde relationship'ler kaldırılmış, manuel query kullanılıyor
+- Foreign key'ler tanımlı, veri bütünlüğü korunuyor
+- Timestamp kolonları (created_at, updated_at) çoğu tabloda mevcut
+- JSON kolonlar: intervals, daily_data, extra_rakats, prayers, qada_prayers, photos
+- Index'ler performans için kritik, özellikle composite index'ler sık sorgulanan kombinasyonlar için
+
+================================================================================
+

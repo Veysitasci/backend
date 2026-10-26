@@ -1,0 +1,293 @@
+openapi: 3.0.3
+info:
+  title: FİKİR Islamic API
+  description: >
+    A free, high-performance, and open-source Islamic data engine providing Quranic text 
+    in 48+ languages with audio recitations, 14 authentic Hadith collections, 
+    Esma'ul Husna (99 Names of Allah), calculated prayer times, Hijri calendar conversions, 
+    and Islamic history chronology.
+  version: 2.2.0
+  contact:
+    name: FİKİR Öğrenci Topluluğu
+    url: https://fikirogrencitoplulugu.org.tr
+    email: destek@fikirogrencitoplulugu.org.tr
+  license:
+    name: MIT License
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.fikirogrencitoplulugu.org.tr/api
+    description: Production Server
+
+paths:
+  /fikir/quran/v2/languages:
+    get:
+      summary: Get supported languages for Quran translations
+      tags:
+        - Quran (v2)
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      type: string
+                      example: tr
+
+  /fikir/quran/v2/editions:
+    get:
+      summary: Get all available translation editions
+      tags:
+        - Quran (v2)
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/quran/v2/editions/{lang}:
+    get:
+      summary: Get translation editions for a specific language
+      tags:
+        - Quran (v2)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ISO-2 language code (e.g., tr, en)
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/quran/v2/{lang}/{edition}/surahs:
+    get:
+      summary: Get metadata for all Surahs
+      tags:
+        - Quran (v2)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: edition
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/quran/v2/{lang}/{edition}/surah/{no}:
+    get:
+      summary: Get full text of a specific Surah
+      tags:
+        - Quran (v2)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: edition
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: no
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Surah number (1-114)
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/quran/v2/{lang}/{edition}/surah/{surah_no}/{ayah_no}:
+    get:
+      summary: Get a specific Ayah (Verse)
+      tags:
+        - Quran (v2)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: edition
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: surah_no
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: ayah_no
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful response
+
+  /hadith/collections/{lang}:
+    get:
+      summary: Get available Hadith collections for a language
+      tags:
+        - Hadith (v1)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+
+  /hadith/{lang}/{collection}:
+    get:
+      summary: Get all hadiths in a specific collection
+      tags:
+        - Hadith (v1)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: collection
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+
+  /hadith/{lang}/{collection}/{no}:
+    get:
+      summary: Get a specific hadith by number
+      tags:
+        - Hadith (v1)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: collection
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: no
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/prayer/turkey:
+    get:
+      summary: Get Diyanet prayer times for a Turkish city
+      tags:
+        - Prayer Times & Calendar (v1)
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: district
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/prayer/global:
+    get:
+      summary: Get astronomically calculated global prayer times
+      tags:
+        - Prayer Times & Calendar (v1)
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: country
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: latitude
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: longitude
+          in: query
+          required: false
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/esmahusna/{lang}:
+    get:
+      summary: Get the 99 Names of Allah (Esma'ul Husna)
+      tags:
+        - Esma'ul Husna (v1)
+      parameters:
+        - name: lang
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/calendar/today:
+    get:
+      summary: Get today's Hijri and Gregorian dates
+      tags:
+        - Prayer Times & Calendar (v1)
+      parameters:
+        - name: lang
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+
+  /fikir/history/events:
+    get:
+      summary: Get Islamic history events
+      tags:
+        - History Chronology (v1)
+      responses:
+        '200':
+          description: Successful response

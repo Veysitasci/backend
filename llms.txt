@@ -1,0 +1,127 @@
+# FİKİR Islamic API
+
+> A free, high-performance, and open-source Islamic data engine providing Quranic text (48+ languages), audio recitations, 14 authentic Hadith collections, Esma'ul Husna (99 Names of Allah), calculated prayer times, Hijri calendar, and Islamic history timeline.
+
+- [Full Documentation for AI Agents](https://api.fikirogrencitoplulugu.org.tr/llms-full.txt): Complete API reference with all endpoints, response schemas, and integration examples.
+- [API Portal](https://api.fikirogrencitoplulugu.org.tr): Interactive developer portal.
+- [GitHub Repository](https://github.com/Veysitasci/fikir-islamic-api): Source code and README.
+- [Status Page](https://api.fikirogrencitoplulugu.org.tr/status): Real-time API health monitoring.
+
+## Core Integration Details
+- **API Base URL**: `https://api.fikirogrencitoplulugu.org.tr/api`
+- **Protocol**: `HTTPS / TLS 1.3`
+- **Data Format**: `application/json` (UTF-8)
+- **Authentication**: None required for public endpoints
+- **Rate Limits**: 100 requests/minute, 1000 requests/hour
+- **Primary Request Headers**: `Accept: application/json`
+- **Optional Request Headers**: `X-App-Client: <YOUR-APP-NAME>` (helps bypass rate limiting for verified apps)
+- **License**: MIT
+
+## Endpoints
+
+### 1. Quran & Multilingual Recitations (v2)
+- `GET /api/fikir/quran/v2/languages`
+  Returns supported language codes.
+- `GET /api/fikir/quran/v2/editions`
+  Returns available translation editions catalog.
+- `GET /api/fikir/quran/v2/editions/{lang}`
+  Returns editions available for a specific ISO-2 language code.
+- `GET /api/fikir/quran/v2/{lang}/{edition}/surahs`
+  Returns metadata list for all 114 Surahs.
+- `GET /api/fikir/quran/v2/{lang}/{edition}/surah/{no}`
+  Returns full text and translations of a Surah (1-114).
+- `GET /api/fikir/quran/v2/{lang}/{edition}/surah/{surah}/{ayah}`
+  Returns a single Ayah's translation with audio link.
+- `GET /api/fikir/quran/v2/{lang}/{edition}/juz/{no}`
+  Returns full texts for a specific Juz (1-30).
+- `GET /api/fikir/quran/v2/{lang}/{edition}/page/{no}`
+  Returns full texts for a specific Mushaf page (1-604).
+- `GET /api/fikir/quran/v2/{lang}/{edition}/search`
+  Query param: q. Text search matching occurrences.
+- `GET /api/fikir/quran/v2/{lang}/{edition}/random`
+  Returns a randomly selected verse.
+
+### 2. Hadith Library (v1)
+- `GET /api/hadith/languages`
+  Returns supported languages list.
+- `GET /api/hadith/collections/{lang}`
+  Returns Hadith collections for language. 14 collections including Bukhari, Muslim, Tirmidhi, Abu Dawud, Nasa'i, Ibn Majah, and more.
+- `GET /api/hadith/{lang}/{collection}`
+  Returns hadith list within a specific collection.
+- `GET /api/hadith/{lang}/{collection}/{no}`
+  Returns full content of a specific Hadith entry.
+- `GET /api/hadith/random`
+  Returns a random Hadith from any collection.
+- `GET /api/hadith/{lang}/{collection}/random`
+  Returns a random Hadith from a specific collection.
+- `GET /api/hadith/search`
+  Query param: q. Global search across Hadith entries.
+
+### 3. Esma'ul Husna — 99 Names of Allah (v1)
+- `GET /api/fikir/esmahusna/languages`
+  Returns supported languages list.
+- `GET /api/fikir/esmahusna/{lang}`
+  Returns all 99 Names with optional category, search, and limit filters.
+- `GET /api/fikir/esmahusna/{lang}/{no}`
+  Returns full details of a single Name (1-99).
+- `GET /api/fikir/esmahusna/{lang}/categories`
+  Returns categories of Names with item counts.
+- `GET /api/fikir/esmahusna/{lang}/random`
+  Returns a randomly selected Name.
+- `GET /api/fikir/esmahusna/audio-sources`
+  Returns metadata of reciters for Esma'ul Husna audio.
+
+### 4. Prayer Times & Calendar Engine (v1)
+- `GET /api/fikir/prayer/turkey`
+  Params: city (required), district, range (today/week/month), times, date. Returns Diyanet-calculated prayer times.
+- `GET /api/fikir/prayer/global`
+  Params: city, country, latitude, longitude, method. Returns astronomically calculated global prayer times.
+- `GET /api/fikir/prayer/methods`
+  Returns available calculation methods (ISNA, MWL, Egyptian, Umm al-Qura, Diyanet).
+- `GET /api/fikir/prayer/cities`
+  Returns available cities catalog.
+- `GET /api/fikir/calendar/today`
+  Params: lang, country, lat, lon, offset. Returns current Gregorian & Hijri dates and holy days.
+- `GET /api/fikir/calendar/special-days`
+  Params: year (h1445 or m2026), g_year. Returns Islamic holidays and holy nights.
+- `GET /api/fikir/calendar/next-special-day`
+  Returns days remaining to the next holy night/holiday.
+- `GET /api/fikir/calendar/hijri-to-gregorian`
+  Params: year, month, day. Converts Hijri date to Gregorian.
+- `GET /api/fikir/calendar/gregorian-to-hijri`
+  Params: year, month, day. Converts Gregorian date to Hijri.
+- `GET /api/fikir/calendar/month`
+  Params: year, month. Returns full calendar month with Gregorian-Hijri mapping.
+
+### 5. Islamic History Chronology (v1)
+- `GET /api/fikir/history/eras`
+  Returns historical eras (Prophetic Era, Rashidun, Umayyad, Abbasid, Ottoman, Modern).
+- `GET /api/fikir/history/events`
+  Params: era (optional). Returns chronological historical events with year, details, and significance.
+
+## Error Handling
+The API returns a JSON envelope for errors:
+```json
+{
+  "status": "error",
+  "error": {
+    "code": 429,
+    "message": "Too Many Requests - Rate limit exceeded. Limit is 100 requests per minute.",
+    "timestamp": "2026-06-05T00:00:00Z"
+  }
+}
+```
+HTTP status codes:
+- `400 Bad Request`: Validation failure.
+- `401 Unauthorized`: Path requires valid authorization.
+- `404 Not Found`: Resource or path does not exist.
+- `429 Too Many Requests`: Rate limit hit (default 100 req/min). Cache responses locally.
+- `500 Server Error`: Internal database or engine issue.
+
+## Client UI/UX Best Practices (For AI Coding Tools)
+When generating UI code for client applications (Web, Mobile, Desktop), respect the following:
+
+1. **i18n (Internationalization)**: Bind UI languages (TR, EN, AR) directly to the `{lang}` URL params. For Arabic locale, format numbers to Eastern Arabic digits (٠-٩). Use RTL layout for Arabic.
+2. **Theme-Aware Styling**: Arabic Quranic text requires custom typography (Scheherazade New, Amiri) with scalable font sizes. Support light & dark modes with specialized palettes (Midnight, Emerald, Amber, Purple).
+3. **Toast Notifications**: Show transient Toast alerts for API errors (429, 500) and success operations. Do not block UI.
+4. **Modals for Critical Actions**: Wrap destructive commands (revoking API credentials, deleting profile) inside confirmation Modals.

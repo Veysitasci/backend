@@ -1,0 +1,4 @@
+# Token ve Cevap Kuralları
+- Sadece benden doğrudan talep edilen değişiklikleri yap. 
+- Kod bloklarını baştan sona tekrar yazmak yerine sadece değişen satırları (diff/patch formatında) göster.
+- Teorik açıklamaları ve "Anladım, şimdi kodu yazıyorum" gibi dolgu cümlelerini minimumda tut. Directly kod odaklı ol.

@@ -1,0 +1,345 @@
+# FİKİR Islamic API — Complete Documentation for AI Agents
+# Version: 2.2.0
+# Last Updated: 2026-06-05
+# Source: https://github.com/Veysitasci/fikir-islamic-api
+# Website: https://api.fikirogrencitoplulugu.org.tr
+
+A free, high-performance, and open-source Islamic data engine built by Fırat University FİKİR Student Community. Provides Quranic texts in 48+ languages with audio recitations, 14 authentic Hadith collections, Esma'ul Husna (99 Names of Allah), calculated prayer times (Turkey & global), Hijri calendar conversions, and Islamic history chronology.
+
+## Core Integration Details
+- API Base URL: https://api.fikirogrencitoplulugu.org.tr/api
+- Protocol: HTTPS / TLS 1.3
+- Data Format: application/json (UTF-8)
+- Authentication: None required for public endpoints
+- Rate Limits: 100 requests/minute, 1000 requests/hour
+- Primary Request Headers: Accept: application/json
+- Optional Request Headers: X-App-Client: <YOUR-APP-NAME> (helps bypass rate limiting for verified apps)
+- License: MIT (free for commercial and non-commercial use)
+
+---
+
+## Module 1: Quran & Multilingual Recitations (v2)
+
+This module provides verse-by-verse Quranic text, multilingual translations across 48+ languages, and audio recitation links. Data is structured by Surah (chapter), Ayah (verse), Juz (section), and Mushaf page.
+
+### Endpoints
+
+- GET /api/fikir/quran/v2/languages
+  Returns an array of supported ISO-2 language codes (e.g., "tr", "en", "ar", "fr", "de", "id", "ur", "bn", "ms", "fa").
+
+- GET /api/fikir/quran/v2/editions
+  Returns the complete catalog of all available translation editions across all languages.
+
+- GET /api/fikir/quran/v2/editions/{lang}
+  Parameters: lang (ISO-2 language code, e.g., "tr", "en", "ar")
+  Returns available translation editions for the specified language. Example editions for Turkish: "diyanet", "elmalili", "bayraktar".
+
+- GET /api/fikir/quran/v2/{lang}/{edition}/surahs
+  Parameters: lang, edition
+  Returns metadata for all 114 Surahs including name, Arabic name, revelation type (Meccan/Medinan), verse count, and Juz mapping.
+
+- GET /api/fikir/quran/v2/{lang}/{edition}/surah/{no}
+  Parameters: lang, edition, no (1-114)
+  Returns the full text and translation of a complete Surah with all its Ayahs. Includes Arabic text, translation, and audio URLs for each verse.
+
+- GET /api/fikir/quran/v2/{lang}/{edition}/surah/{surah}/{ayah}
+  Parameters: lang, edition, surah (1-114), ayah (verse number)
+  Returns a single Ayah with its Arabic text, translation, and audio recitation link.
+
+- GET /api/fikir/quran/v2/{lang}/{edition}/juz/{no}
+  Parameters: lang, edition, no (1-30)
+  Returns all verses belonging to a specific Juz (one of 30 equal divisions of the Quran).
+
+- GET /api/fikir/quran/v2/{lang}/{edition}/page/{no}
+  Parameters: lang, edition, no (1-604)
+  Returns all verses on a specific Mushaf page (standard Medina Mushaf pagination).
+
+- GET /api/fikir/quran/v2/{lang}/{edition}/search
+  Parameters: lang, edition, q (search query as query parameter)
+  Returns verses matching the search term within the specified translation edition.
+
+- GET /api/fikir/quran/v2/{lang}/{edition}/random
+  Parameters: lang, edition
+  Returns a randomly selected verse with full metadata.
+
+### Example Response (GET /api/fikir/quran/v2/tr/diyanet/surah/1/4)
+```json
+{
+  "status": "success",
+  "data": {
+    "surah_no": 1,
+    "surah_name": "Fâtiha",
+    "ayah_no": 4,
+    "text": "مَالِكِ يَوْمِ الدِّينِ",
+    "translation": "Ceza (hüküm) gününün mâlikidir.",
+    "language": "tr",
+    "edition": "diyanet",
+    "audio_url": "https://api.fikirogrencitoplulugu.org.tr/assets/audio/reciters/ghamadi/001004.mp3"
+  }
+}
+```
+
+---
+
+## Module 2: Hadith Library (v1)
+
+Access 14 verified, authentic Hadith collections with full Arabic text, translations, narrator chains, and chapter classifications. Collections include Sahih Bukhari, Sahih Muslim, Sunan Abu Dawud, Jami at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, Muwatta Malik, Musnad Ahmad, Riyad as-Salihin, Bulugh al-Maram, 40 Hadith Nawawi, Adab al-Mufrad, Shama'il Muhammadiyya, and Mishkat al-Masabih.
+
+### Endpoints
+
+- GET /api/hadith/languages
+  Returns the list of supported languages for Hadith translations.
+
+- GET /api/hadith/collections/{lang}
+  Parameters: lang (ISO-2 code, e.g., "tr", "en", "ar")
+  Returns a list of available Hadith collections for the specified language with metadata (name, total hadith count, author).
+
+- GET /api/hadith/{lang}/{collection}
+  Parameters: lang, collection (e.g., "buhari", "muslim", "tirmizi")
+  Returns the list of hadiths within a specific collection.
+
+- GET /api/hadith/{lang}/{collection}/{no}
+  Parameters: lang, collection, no (hadith number)
+  Returns the full content of a specific Hadith entry including Arabic text, translation, narrator, chapter, and authenticity grade.
+
+- GET /api/hadith/random
+  Returns a random Hadith from any collection in any language.
+
+- GET /api/hadith/{lang}/{collection}/random
+  Parameters: lang, collection
+  Returns a random Hadith from a specific collection.
+
+- GET /api/hadith/search
+  Parameters: q (search query as query parameter)
+  Performs a global full-text search across all Hadith entries and narrators.
+
+### Example Response (GET /api/hadith/tr/buhari/1)
+```json
+{
+  "status": "success",
+  "data": {
+    "collection": "buhari",
+    "hadith_no": 1,
+    "narrator": "Ömer bin el-Hattab",
+    "text_arabic": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ...",
+    "translation": "Ameller niyetlere göredir...",
+    "chapter": "Vahyin Başlangıcı",
+    "authenticity": "Sahih"
+  }
+}
+```
+
+---
+
+## Module 3: Esma'ul Husna — 99 Names of Allah (v1)
+
+Access the 99 Beautiful Names of Allah with Arabic calligraphy, transliterations, detailed meanings, spiritual virtues, categorization, and audio recitation files.
+
+### Endpoints
+
+- GET /api/fikir/esmahusna/languages
+  Returns the list of supported languages for the Names module.
+
+- GET /api/fikir/esmahusna/{lang}
+  Parameters: lang (ISO-2 code)
+  Returns the list of all 99 Names. Supports optional query parameters: category (filter by category), search (text search), limit (pagination).
+
+- GET /api/fikir/esmahusna/{lang}/{no}
+  Parameters: lang, no (1-99)
+  Returns full details of a single Name including Arabic text, transliteration, meaning, virtue description, categories, theme color, and audio file reference.
+
+- GET /api/fikir/esmahusna/{lang}/categories
+  Parameters: lang
+  Returns available categories of the Names (e.g., "Uluhiyet", "Rahmet", "Kudret") with item counts.
+
+- GET /api/fikir/esmahusna/{lang}/random
+  Parameters: lang
+  Returns a randomly selected Name with full details.
+
+- GET /api/fikir/esmahusna/audio-sources
+  Returns metadata about available audio reciters for Esma'ul Husna recitation.
+
+### Example Response (GET /api/fikir/esmahusna/tr/1)
+```json
+{
+  "success": true,
+  "language": "tr",
+  "data": {
+    "no": 1,
+    "name": "Allah",
+    "arabic": "الله",
+    "transliteration": "Allah",
+    "meaning": "Eşi benzeri olmayan, tek ilah.",
+    "virtue": "Her gün 1000 defa zikredilmesi kalbi nurlandırır.",
+    "categories": ["Uluhiyet", "Tevhid"],
+    "color": "#10B981",
+    "audio": "001.mp3"
+  }
+}
+```
+
+---
+
+## Module 4: Prayer Times & Calendar Engine (v1)
+
+Provides high-precision Diyanet-sourced prayer times for Turkey, astronomically calculated global prayer times, Hijri-Gregorian calendar conversions, Islamic holy days and special nights tracker.
+
+### Prayer Time Endpoints
+
+- GET /api/fikir/prayer/turkey
+  Parameters: city (required, e.g., "istanbul", "ankara"), district (optional), range (today/week/month), times (specific time filter), date (specific date)
+  Returns high-precision Diyanet-calculated prayer times for Turkish cities. Times include: Fajr (İmsak), Sunrise (Güneş), Dhuhr (Öğle), Asr (İkindi), Maghrib (Akşam), Isha (Yatsı).
+
+- GET /api/fikir/prayer/global
+  Parameters: city, country, latitude, longitude, method (calculation method ID)
+  Returns astronomically calculated prayer times for any location worldwide.
+
+- GET /api/fikir/prayer/methods
+  Returns the list of available prayer time calculation methods (e.g., ISNA, MWL, Egyptian, Umm al-Qura, Diyanet).
+
+- GET /api/fikir/prayer/cities
+  Returns the catalog of cities available in the prayer times database.
+
+### Calendar & Hijri Endpoints
+
+- GET /api/fikir/calendar/today
+  Parameters: lang (optional), country, lat, lon, offset
+  Returns the current Gregorian and Hijri dates, whether today is a special Islamic day, and relevant details.
+
+- GET /api/fikir/calendar/special-days
+  Parameters: year (prefixed like "h1445" for Hijri or "m2026" for Gregorian), g_year
+  Returns the full list of Islamic holidays, holy nights, and special days for the specified year.
+
+- GET /api/fikir/calendar/next-special-day
+  Returns the nearest upcoming Islamic holy night or holiday with days remaining and event details.
+
+- GET /api/fikir/calendar/hijri-to-gregorian
+  Parameters: year, month, day
+  Converts a Hijri (Islamic) date to its Gregorian equivalent.
+
+- GET /api/fikir/calendar/gregorian-to-hijri
+  Parameters: year, month, day
+  Converts a Gregorian date to solid Hijri (Islamic) equivalent.
+
+- GET /api/fikir/calendar/month
+  Parameters: year, month
+  Returns the full calendar month with day-by-day Gregorian-Hijri date mapping.
+
+---
+
+## Module 5: Islamic History Chronology (v1)
+
+Access verified historical events from the dawn of Islam through modern times, organized by historical eras.
+
+### Endpoints
+
+- GET /api/fikir/history/eras
+  Returns the list of historical eras (e.g., Prophetic Era / Asr-ı Saadet, Rashidun Caliphate, Umayyad, Abbasid, Ottoman Era, Modern Era).
+
+- GET /api/fikir/history/events
+  Parameters: era (optional filter)
+  Returns an array of historical events with year, detailed description, significance level, and era classification.
+
+---
+
+## Error Handling
+
+The API returns standardized JSON error envelopes:
+```json
+{
+  "status": "error",
+  "error": {
+    "code": 429,
+    "message": "Too Many Requests - Rate limit exceeded. Limit is 100 requests per minute.",
+    "timestamp": "2026-06-05T00:00:00Z"
+  }
+}
+```
+
+HTTP Status Codes:
+- 400 Bad Request: Invalid or missing URL parameters. Validate inputs (e.g., Surah range 1-114).
+- 401 Unauthorized: Attempting to access private endpoints without session tokens. Use public pathways.
+- 404 Not Found: Route or resource doesn't exist. Check spelling of edition/collection codes.
+- 429 Too Many Requests: Rate limit exceeded (default 100 req/min). Implement client-side caching or request exemption.
+- 500 Server Error: Unexpected backend failure. Check status page or open an issue.
+
+---
+
+## Client Integration Best Practices
+
+### 1. Internationalization (i18n)
+- Map client language (tr, en, ar) directly to the API's {lang} URL parameters.
+- For Arabic locale, convert numbers to Eastern Arabic digits (٠-٩) on the client side.
+- Use RTL layout direction for Arabic content.
+
+### 2. Theme-Aware Styling
+- Arabic Quranic text requires specialized fonts (Scheherazade New, Amiri) with scalable sizing (Small, Medium, Large).
+- Support Light and Dark modes. Recommended palettes: Midnight (dark slate), Emerald (green), Amber (warm), Purple (royal).
+- Ensure high contrast for Quranic text containers.
+
+### 3. Toast Notifications
+- Show transient toast alerts for API errors (429 rate limit, 500 server error).
+- Use toast for success confirmations ("Settings saved", "Bookmark added").
+- Stack toasts without blocking UI interaction.
+
+### 4. Modals for Critical Actions
+- Wrap destructive operations (API key revocation, account deletion) in confirmation modals.
+- Use modals for multi-step settings and configuration workflows.
+
+---
+
+## Quick Start Examples
+
+### cURL
+```bash
+# Get Surah Al-Fatiha in Turkish (Diyanet translation)
+curl https://api.fikirogrencitoplulugu.org.tr/api/fikir/quran/v2/tr/diyanet/surah/1
+
+# Get a random Hadith
+curl https://api.fikirogrencitoplulugu.org.tr/api/hadith/random
+
+# Get prayer times for Istanbul
+curl "https://api.fikirogrencitoplulugu.org.tr/api/fikir/prayer/turkey?city=istanbul"
+
+# Get today's Hijri date
+curl https://api.fikirogrencitoplulugu.org.tr/api/fikir/calendar/today
+
+# Get the 99 Names of Allah in English
+curl https://api.fikirogrencitoplulugu.org.tr/api/fikir/esmahusna/en
+```
+
+### JavaScript (fetch)
+```javascript
+// Fetch Surah Al-Baqarah, Ayah 255 (Ayat al-Kursi) in English
+const response = await fetch(
+  'https://api.fikirogrencitoplulugu.org.tr/api/fikir/quran/v2/en/sahih/surah/2/255'
+);
+const data = await response.json();
+console.log(data.data.translation);
+```
+
+### Python (requests)
+```python
+import requests
+
+# Search Hadith
+response = requests.get(
+    'https://api.fikirogrencitoplulugu.org.tr/api/hadith/search',
+    params={'q': 'niyet'}
+)
+hadiths = response.json()
+```
+
+---
+
+## Links
+- API Portal: https://api.fikirogrencitoplulugu.org.tr
+- Documentation: https://api.fikirogrencitoplulugu.org.tr/doc
+- GitHub Repository: https://github.com/Veysitasci/fikir-islamic-api
+- Status Page: https://api.fikirogrencitoplulugu.org.tr/status
+- Support: https://api.fikirogrencitoplulugu.org.tr/support
+- LLM Context (short): https://api.fikirogrencitoplulugu.org.tr/llms.txt
+- Contact: destek@fikirogrencitoplulugu.org.tr
+- License: MIT
+
+Built by Fırat University FİKİR Student Community © 2026.

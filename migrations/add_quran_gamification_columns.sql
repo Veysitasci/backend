@@ -1,0 +1,11 @@
+-- Quran API Gamification Migration
+-- Adds points and reset timestamps to user table
+
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS quran_points INTEGER DEFAULT 0;
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS quran_points_daily INTEGER DEFAULT 0;
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS quran_points_weekly INTEGER DEFAULT 0;
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS quran_points_monthly INTEGER DEFAULT 0;
+
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS last_quran_daily_reset TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS last_quran_weekly_reset TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "user" ADD COLUMN IF NOT EXISTS last_quran_monthly_reset TIMESTAMP DEFAULT CURRENT_TIMESTAMP;

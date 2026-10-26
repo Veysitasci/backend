@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/about?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/about?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/about?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/about?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/calendar?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/calendar?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/calendar?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/calendar?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/doc?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/doc?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/doc?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/doc?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/guidelines?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/support?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/support?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/support?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/support?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/status?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/status?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/status?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/status?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/privacy?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/privacy?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/privacy?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/privacy?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=tr</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=en</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=tr"/>
+  </url>
+  <url>
+        <loc>https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=ar</loc>
+    <lastmod>2026-10-15</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+        <xhtml:link rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=tr"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=en"/>
+        <xhtml:link rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=ar"/>
+        <xhtml:link rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/kvkk?lang=tr"/>
+  </url>
+</urlset>

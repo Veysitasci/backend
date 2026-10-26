@@ -1,0 +1,12 @@
+{
+  "contextManagement": {
+    "maxDependencyDepth": 1,
+    "includeTests": false,
+    "intelligenceMode": "selective"
+  },
+  "tokenOptimization": {
+    "compressCode": true,
+    "preferDiffs": true,
+    "stripComments": true
+  }
+}

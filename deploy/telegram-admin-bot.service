@@ -1,0 +1,21 @@
+[Unit]
+Description=FIKIR Telegram Admin Bot
+After=network.target fikir-backend.service
+Wants=fikir-backend.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/root/backend
+EnvironmentFile=/root/backend/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/root/backend
+ExecStart=/root/backend/venv/bin/python /root/backend/scripts/telegram_admin_bot.py
+Restart=always
+RestartSec=5
+TimeoutStartSec=20
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

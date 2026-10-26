@@ -1,0 +1,23 @@
+[Unit]
+Description=FIKIR Backend (Gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/root/backend
+EnvironmentFile=/root/backend/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/root
+Environment=PORT=5000
+ExecStart=/root/backend/venv/bin/gunicorn "app:create_app()" --config /root/backend/gunicorn.conf.py
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=30
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

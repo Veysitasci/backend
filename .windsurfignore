@@ -1,0 +1,20 @@
+# Git dosyaları ve loglar
+.git/
+*.log
+*.tsv
+*.csv
+
+# Python Bağımlılıkları (Python backend projeleriniz için kritik)
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# React / React Native Bağımlılıkları ve Derleme Çıktıları
+node_modules/
+.expo/
+dist/
+build/
+ios/Pods/
+android/app/build/

@@ -1,0 +1,27 @@
+{
+  "name": "fikir-backend",
+  "version": "1.0.0",
+  "description": "FİKİR Öğrenci Topluluğu Backend Server",
+  "scripts": {
+    "start": "python start_server.py",
+    "dev": "python start_server.py",
+    "check": "python -c \"import sys; print('Python:', sys.version)\"",
+    "test": "python -m pytest tests/",
+    "install-deps": "pip install -r requirements.txt"
+  },
+  "engines": {
+    "python": ">=3.8"
+  },
+  "keywords": [
+    "flask",
+    "backend",
+    "api",
+    "fikir"
+  ],
+  "author": "FİKİR Öğrenci Topluluğu",
+  "license": "MIT",
+  "dependencies": {
+    "expo": "^55.0.5",
+    "recharts": "^3.7.0"
+  }
+}

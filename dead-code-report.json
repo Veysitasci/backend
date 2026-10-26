@@ -1,0 +1,2001 @@
+{
+  "unused_files": [],
+  "unused_imports": [
+    {
+      "file": "backend\\app.py",
+      "imports": [
+        "UserQada (from backend.models.user)",
+        "Badge (from backend.models.user)",
+        "UserStats (from backend.models.user)",
+        "UserQadaDaily (from backend.models.user)",
+        "UserBadge (from backend.models.user)",
+        "GuestProfile (from backend.models.guest)",
+        "Hatim (from backend.models.hatim)",
+        "HatimPart (from backend.models.hatim)",
+        "HatimJoinRequest (from backend.models.hatim)",
+        "SpecialDay (from backend.models.content)",
+        "WeeklyTopic (from backend.models.content)",
+        "EventParticipant (from backend.models.event)",
+        "Event (from backend.models.event)",
+        "EventParameter (from backend.models.event)",
+        "EventPhotoComment (from backend.models.event_photo)",
+        "EventPhotoFavorite (from backend.models.event_photo)",
+        "LeaderboardHistory (from backend.models.leaderboard)",
+        "LeaderboardEntry (from backend.models.leaderboard)",
+        "Gallery (from backend.models.other)",
+        "AdminLog (from backend.models.other)",
+        "Contact (from backend.models.other)",
+        "Announcement (from backend.models.announcement)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "imports": [
+        "json",
+        "os",
+        "or_ (from sqlalchemy)",
+        "EventPhotoComment (from backend.models.event_photo)",
+        "EventPhotoFavorite (from backend.models.event_photo)",
+        "super_admin_required (from backend.utils.decorators)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\activity_guest.py",
+      "imports": [
+        "timezone (from datetime)",
+        "datetime (from datetime)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "imports": [
+        "User (from backend.models.user)",
+        "admin_required (from backend.utils.decorators)",
+        "datetime (from datetime)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "imports": [
+        "current_app (from flask)",
+        "EventParticipant (from backend.models.event)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "imports": [
+        "token_required (from backend.utils.decorators)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\captcha.py",
+      "imports": [
+        "get_captcha_info (from backend.services.captcha_service)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\feedback.py",
+      "imports": [
+        "base64",
+        "json",
+        "super_admin_required (from backend.utils.decorators)",
+        "token_required (from backend.utils.decorators)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\files.py",
+      "imports": [
+        "request (from flask)",
+        "require_api_key (from backend.utils.security)",
+        "validate_file (from backend.utils.security)",
+        "Config (from backend.config)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "imports": [
+        "timedelta (from datetime)",
+        "or_ (from sqlalchemy)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "imports": [
+        "jwt"
+      ]
+    },
+    {
+      "file": "backend\\routes\\notification_sounds.py",
+      "imports": [
+        "request (from flask)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "imports": [
+        "re"
+      ]
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "imports": [
+        "User (from backend.models.user)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "imports": [
+        "User (from backend.models.user)",
+        "func (from sqlalchemy)"
+      ]
+    },
+    {
+      "file": "backend\\routes\\unsubscribe.py",
+      "imports": [
+        "jsonify (from flask)",
+        "generate_unsubscribe_token (from backend.services.email_service)"
+      ]
+    },
+    {
+      "file": "backend\\models\\event.py",
+      "imports": [
+        "json"
+      ]
+    },
+    {
+      "file": "backend\\services\\badge_service.py",
+      "imports": [
+        "User (from backend.models.user)",
+        "UserBadge (from backend.models.user)",
+        "UserStats (from backend.models.user)"
+      ]
+    },
+    {
+      "file": "backend\\services\\captcha_service.py",
+      "imports": [
+        "string"
+      ]
+    },
+    {
+      "file": "backend\\services\\event_reminder_service.py",
+      "imports": [
+        "current_app (from flask)",
+        "db (from backend.extensions)"
+      ]
+    },
+    {
+      "file": "backend\\services\\quran_ayet_audio_service.py",
+      "imports": [
+        "List (from typing)"
+      ]
+    },
+    {
+      "file": "backend\\services\\scheduler_service.py",
+      "imports": [
+        "os",
+        "User (from backend.models.user)"
+      ]
+    },
+    {
+      "file": "backend\\services\\two_factor_service.py",
+      "imports": [
+        "os",
+        "Tuple (from typing)",
+        "Optional (from typing)"
+      ]
+    },
+    {
+      "file": "backend\\utils\\app_token.py",
+      "imports": [
+        "hashlib",
+        "timedelta (from datetime)"
+      ]
+    },
+    {
+      "file": "backend\\utils\\constants.py",
+      "imports": [
+        "re",
+        "wraps (from functools)",
+        "jsonify (from flask)",
+        "request (from flask)"
+      ]
+    },
+    {
+      "file": "backend\\utils\\decorators.py",
+      "imports": [
+        "current_app (from flask)"
+      ]
+    },
+    {
+      "file": "backend\\utils\\validators.py",
+      "imports": [
+        "re",
+        "sanitize_string (from backend.utils.security)"
+      ]
+    }
+  ],
+  "unused_functions": [
+    {
+      "file": "backend\\app.py",
+      "functions": [
+        {
+          "name": "add_cors_headers",
+          "line": 104
+        },
+        {
+          "name": "security_check",
+          "line": 179
+        },
+        {
+          "name": "log_request",
+          "line": 258
+        },
+        {
+          "name": "log_response",
+          "line": 284
+        },
+        {
+          "name": "bad_request",
+          "line": 524
+        },
+        {
+          "name": "unauthorized",
+          "line": 533
+        },
+        {
+          "name": "forbidden",
+          "line": 542
+        },
+        {
+          "name": "not_found",
+          "line": 551
+        },
+        {
+          "name": "method_not_allowed",
+          "line": 561
+        },
+        {
+          "name": "internal_error",
+          "line": 570
+        },
+        {
+          "name": "handle_exception",
+          "line": 580
+        }
+      ]
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "functions": [
+        {
+          "name": "send_activity_notification",
+          "line": 222
+        }
+      ]
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "functions": [
+        {
+          "name": "send_announcement_notification",
+          "line": 92
+        }
+      ]
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "functions": [
+        {
+          "name": "get_verification_code",
+          "line": 50
+        },
+        {
+          "name": "verify_email_code",
+          "line": 55
+        }
+      ]
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "functions": [
+        {
+          "name": "calculate_hot_score",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "functions": [
+        {
+          "name": "get_empty_cuz_count",
+          "line": 90
+        }
+      ]
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "functions": [
+        {
+          "name": "register_quran_routes",
+          "line": 772
+        }
+      ]
+    },
+    {
+      "file": "backend\\routes\\sync.py",
+      "functions": [
+        {
+          "name": "get_or_create_daily_log",
+          "line": 28
+        },
+        {
+          "name": "process_hatim_update",
+          "line": 290
+        },
+        {
+          "name": "process_hatim_remove_user",
+          "line": 400
+        },
+        {
+          "name": "process_profile_update",
+          "line": 453
+        },
+        {
+          "name": "process_settings_update",
+          "line": 514
+        },
+        {
+          "name": "check_and_update_streak",
+          "line": 534
+        }
+      ]
+    },
+    {
+      "file": "backend\\models\\leaderboard.py",
+      "functions": [
+        {
+          "name": "add_experience",
+          "line": 96
+        }
+      ]
+    },
+    {
+      "file": "backend\\models\\question.py",
+      "functions": [
+        {
+          "name": "get_images",
+          "line": 43
+        }
+      ]
+    },
+    {
+      "file": "backend\\models\\user.py",
+      "functions": [
+        {
+          "name": "is_super_admin",
+          "line": 177
+        }
+      ]
+    },
+    {
+      "file": "backend\\services\\badge_service.py",
+      "functions": [
+        {
+          "name": "seed_badges",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "file": "backend\\services\\captcha_service.py",
+      "functions": [
+        {
+          "name": "generate_captcha_code",
+          "line": 18
+        },
+        {
+          "name": "get_captcha_info",
+          "line": 92
+        }
+      ]
+    },
+    {
+      "file": "backend\\services\\event_reminder_service.py",
+      "functions": [
+        {
+          "name": "check_and_send_reminders",
+          "line": 206
+        },
+        {
+          "name": "scheduler_loop",
+          "line": 282
+        }
+      ]
+    },
+    {
+      "file": "backend\\services\\quran_ayet_audio_service.py",
+      "functions": [
+        {
+          "name": "get_sure_ayet_count",
+          "line": 115
+        },
+        {
+          "name": "get_ayet_audio_url",
+          "line": 151
+        }
+      ]
+    },
+    {
+      "file": "backend\\services\\scheduler_service.py",
+      "functions": [
+        {
+          "name": "update_past_activities_status",
+          "line": 14
+        },
+        {
+          "name": "send_activity_reminder_emails",
+          "line": 60
+        },
+        {
+          "name": "init_scheduler",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "file": "backend\\services\\two_factor_service.py",
+      "functions": [
+        {
+          "name": "generate_2fa_code",
+          "line": 19
+        },
+        {
+          "name": "store_2fa_code",
+          "line": 24
+        },
+        {
+          "name": "send_2fa_email",
+          "line": 62
+        }
+      ]
+    },
+    {
+      "file": "backend\\utils\\app_token.py",
+      "functions": [
+        {
+          "name": "hash_string",
+          "line": 20
+        },
+        {
+          "name": "generate_expected_signature",
+          "line": 41
+        },
+        {
+          "name": "extract_device_id",
+          "line": 138
+        }
+      ]
+    },
+    {
+      "file": "backend\\utils\\formatters.py",
+      "functions": [
+        {
+          "name": "format_tr_date_month_year",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "file": "backend\\utils\\jwt_helper.py",
+      "functions": [
+        {
+          "name": "create_jwt_token",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "file": "backend\\utils\\security.py",
+      "functions": [
+        {
+          "name": "sanitize_password",
+          "line": 64
+        },
+        {
+          "name": "sanitize_json_input",
+          "line": 78
+        },
+        {
+          "name": "require_https",
+          "line": 111
+        },
+        {
+          "name": "validate_api_key",
+          "line": 139
+        },
+        {
+          "name": "require_api_key",
+          "line": 156
+        },
+        {
+          "name": "validate_file",
+          "line": 200
+        }
+      ]
+    },
+    {
+      "file": "backend\\utils\\validators.py",
+      "functions": [
+        {
+          "name": "is_valid_email",
+          "line": 10
+        },
+        {
+          "name": "is_valid_username",
+          "line": 39
+        }
+      ]
+    }
+  ],
+  "unused_variables": [],
+  "large_files": [
+    {
+      "file": "backend\\services\\email_service.py",
+      "lines": 1044
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "lines": 1012
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "lines": 925
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "lines": 892
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "lines": 879
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "lines": 873
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "lines": 782
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "lines": 776
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "lines": 775
+    },
+    {
+      "file": "backend\\app.py",
+      "lines": 709
+    },
+    {
+      "file": "backend\\models\\user.py",
+      "lines": 696
+    },
+    {
+      "file": "backend\\routes\\sync.py",
+      "lines": 574
+    },
+    {
+      "file": "backend\\routes\\leaderboard.py",
+      "lines": 534
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "lines": 488
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "lines": 471
+    },
+    {
+      "file": "backend\\routes\\feedback.py",
+      "lines": 392
+    },
+    {
+      "file": "backend\\models\\event.py",
+      "lines": 381
+    }
+  ],
+  "empty_files": [],
+  "routes": [
+    {
+      "file": "backend\\app.py",
+      "path": "/",
+      "line": 426,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\app.py",
+      "path": "/api",
+      "line": 448,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\app.py",
+      "path": "/favicon.ico",
+      "line": 468,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\app.py",
+      "path": "/api/health",
+      "line": 473,
+      "methods": "GET"
+    },
+    {
+      "file": "backend\\app.py",
+      "path": "/uploads/<path:filename>",
+      "line": 511,
+      "methods": "GET"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/activities",
+      "line": 31,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/activities/<int:activity_id>",
+      "line": 159,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities",
+      "line": 173,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>/cancel",
+      "line": 267,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>/postpone",
+      "line": 316,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/activities/<int:activity_id>/register",
+      "line": 379,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/activities/<int:activity_id>/unregister",
+      "line": 442,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>/participants/<int:participant_id>/remove",
+      "line": 473,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>",
+      "line": 520,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>",
+      "line": 612,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>/participants",
+      "line": 656,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>/participants/<int:participant_id>",
+      "line": 695,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>/photos",
+      "line": 727,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/<int:activity_id>/photos/<int:photo_index>",
+      "line": 797,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\activity.py",
+      "path": "/admin/activities/stats",
+      "line": 842,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\activity_guest.py",
+      "path": "/activities/<int:activity_id>/register-guest",
+      "line": 19,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity_guest.py",
+      "path": "/activities/<int:activity_id>/guest-verify",
+      "line": 109,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity_guest.py",
+      "path": "/activities/<int:activity_id>/unregister-guest",
+      "line": 167,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "path": "/events/<int:event_id>/photos/<int:photo_index>/comments",
+      "line": 24,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "path": "/events/<int:event_id>/photos/<int:photo_index>/comments",
+      "line": 51,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "path": "/events/<int:event_id>/photos/<int:photo_index>/comments/<int:comment_id>",
+      "line": 92,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "path": "/events/<int:event_id>/photos/<int:photo_index>/favorite",
+      "line": 125,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "path": "/events/<int:event_id>/photos/<int:photo_index>/favorite",
+      "line": 173,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "path": "/events/<int:event_id>/photos/<int:photo_index>/favorite",
+      "line": 207,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\activity_photo.py",
+      "path": "/user/favorite-photos",
+      "line": 226,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/list-admins",
+      "line": 45,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/grant-admin",
+      "line": 79,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/revoke-admin",
+      "line": 139,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/init-super-admin",
+      "line": 207,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/logs",
+      "line": 265,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/logs/<int:log_id>",
+      "line": 322,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/admin-status",
+      "line": 362,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/email/test",
+      "line": 387,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\admin.py",
+      "path": "/stats",
+      "line": 439,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "path": "",
+      "line": 11,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "path": "/<int:id>",
+      "line": 41,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "path": "",
+      "line": 53,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "path": "/<int:id>",
+      "line": 138,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "path": "/<int:id>",
+      "line": 172,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\announcement.py",
+      "path": "/<int:id>/view",
+      "line": 188,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\audio.py",
+      "path": "/api/audio/quran/<filename>",
+      "line": 17,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\audio.py",
+      "path": "/api/audio/quran/list",
+      "line": 53,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\audio.py",
+      "path": "/api/audio/quran/check/<filename>",
+      "line": 114,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/register",
+      "line": 85,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/login",
+      "line": 215,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/verify",
+      "line": 333,
+      "methods": "['GET', 'POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/resend-verification",
+      "line": 420,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/forgot-password",
+      "line": 458,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/reset-password",
+      "line": 491,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/check-username",
+      "line": 548,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/check-email",
+      "line": 652,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/verify-login-2fa",
+      "line": 690,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/enable-2fa",
+      "line": 749,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/disable-2fa",
+      "line": 783,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/resend-2fa-code",
+      "line": 817,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/change-password",
+      "line": 842,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/google",
+      "line": 882,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\auth.py",
+      "path": "/logout",
+      "line": 1000,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\captcha.py",
+      "path": "/captcha/create",
+      "line": 15,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\captcha.py",
+      "path": "/captcha/verify",
+      "line": 35,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events",
+      "line": 17,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events/<int:activity_id>",
+      "line": 22,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events/<int:activity_id>/register",
+      "line": 27,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events/<int:activity_id>/leave",
+      "line": 32,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events/<int:activity_id>/photos",
+      "line": 37,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events/<int:activity_id>/photos/<int:photo_index>",
+      "line": 42,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events/<int:activity_id>/participants",
+      "line": 51,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/events/<int:activity_id>/participants/<int:participant_id>",
+      "line": 56,
+      "methods": "['DELETE', 'POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/auth/register",
+      "line": 63,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/auth/login",
+      "line": 68,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/auth/verify-email",
+      "line": 73,
+      "methods": "['GET', 'POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/auth/forgot-password",
+      "line": 78,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/auth/reset-password",
+      "line": 83,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/auth/check-username",
+      "line": 88,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/profile/me",
+      "line": 94,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/profile/update",
+      "line": 99,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/profile/delete-account",
+      "line": 104,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/profile/settings",
+      "line": 109,
+      "methods": "['GET', 'PUT']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/admin/list-admins",
+      "line": 119,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/admin/grant-admin",
+      "line": 125,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/admin/revoke-admin",
+      "line": 131,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/admin/init-super-admin",
+      "line": 137,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hadis/kaynaklar",
+      "line": 143,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hadis/get",
+      "line": 148,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/translate",
+      "line": 153,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/dashboard-summary",
+      "line": 158,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/dashboard/content",
+      "line": 163,
+      "methods": "['GET', 'OPTIONS']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/unsubscribe",
+      "line": 168,
+      "methods": "['GET', 'POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatims",
+      "line": 174,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatim",
+      "line": 179,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatim/<string:hatim_id>",
+      "line": 184,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatim/<string:hatim_id>/guest-check",
+      "line": 189,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatim/<string:hatim_id>/cuz",
+      "line": 194,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatim/<string:hatim_id>",
+      "line": 199,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatim/<string:hatim_id>/remove-user",
+      "line": 204,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/hatim/<string:hatim_id>/reset",
+      "line": 209,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/user/hatims",
+      "line": 214,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/user/qada/config",
+      "line": 220,
+      "methods": "['GET', 'POST', 'PUT', 'DELETE']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/user/qada/daily/<date>",
+      "line": 232,
+      "methods": "['GET', 'POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/user/qada/daily/<date>",
+      "line": 239,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/user/qada/monthly/<int:year>/<int:month>",
+      "line": 244,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\compat.py",
+      "path": "/user/qada/stats",
+      "line": 249,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\epub.py",
+      "path": "/api/epub/quran",
+      "line": 18,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\epub.py",
+      "path": "/api/epub/quran/info",
+      "line": 41,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\epub.py",
+      "path": "/api/epub/quran/check",
+      "line": 72,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\feedback.py",
+      "path": "/feedback",
+      "line": 23,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\feedback.py",
+      "path": "/bug-report",
+      "line": 98,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\feedback.py",
+      "path": "/admin/messages",
+      "line": 196,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\feedback.py",
+      "path": "/admin/messages/<int:message_id>/respond",
+      "line": 261,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\feedback.py",
+      "path": "/admin/messages/<int:message_id>/status",
+      "line": 359,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\files.py",
+      "path": "/quran-data",
+      "line": 40,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\files.py",
+      "path": "/universities-data",
+      "line": 68,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\files.py",
+      "path": "/quran-loader",
+      "line": 95,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\files.py",
+      "path": "/checksum/<filename>",
+      "line": 122,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions",
+      "line": 52,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions/<int:question_id>",
+      "line": 128,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions",
+      "line": 200,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions/<int:question_id>",
+      "line": 255,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions/<int:question_id>",
+      "line": 294,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions/<int:question_id>/vote",
+      "line": 324,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions/<int:question_id>/comments",
+      "line": 391,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions/<int:question_id>/comments",
+      "line": 413,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/comments/<int:comment_id>/vote",
+      "line": 482,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/comments/<int:comment_id>",
+      "line": 550,
+      "methods": "['PUT', 'DELETE']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/questions/<int:question_id>/comments/<int:comment_id>/accept",
+      "line": 605,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/questions",
+      "line": 655,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/questions/<int:question_id>/pin",
+      "line": 698,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/questions/<int:question_id>/lock",
+      "line": 723,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/questions/<int:question_id>",
+      "line": 747,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/comments/<int:comment_id>",
+      "line": 771,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/stats",
+      "line": 795,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/report",
+      "line": 834,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/reports",
+      "line": 884,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\forum.py",
+      "path": "/admin/reports/<int:report_id>/status",
+      "line": 902,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatims",
+      "line": 18,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/user/hatims",
+      "line": 170,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim",
+      "line": 225,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>",
+      "line": 321,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>/guest-check",
+      "line": 339,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>/cuz",
+      "line": 375,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>",
+      "line": 522,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>",
+      "line": 565,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>/remove-user",
+      "line": 613,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>/reset",
+      "line": 685,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>/join-request",
+      "line": 718,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>/join-requests",
+      "line": 788,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<string:hatim_id>/join-request/<int:request_id>/respond",
+      "line": 826,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\hatim.py",
+      "path": "/hatim/<int:hatim_id>/access",
+      "line": 880,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\leaderboard.py",
+      "path": "/leaderboard",
+      "line": 176,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\leaderboard.py",
+      "path": "/leaderboard/user/<int:user_id>",
+      "line": 371,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\leaderboard.py",
+      "path": "/leaderboard/update",
+      "line": 475,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\leaderboard.py",
+      "path": "/leaderboard/history",
+      "line": 512,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\notification_sounds.py",
+      "path": "/api/notification-sounds",
+      "line": 20,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\notification_sounds.py",
+      "path": "/api/notification-sounds/<prayer>",
+      "line": 59,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\notification_sounds.py",
+      "path": "/uploads/notife_sounds/<prayer>/<filename>",
+      "line": 105,
+      "methods": "GET"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/static/<path:filename>",
+      "line": 96,
+      "methods": "GET"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/debug/db-check",
+      "line": 102,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/health",
+      "line": 122,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/health",
+      "line": 122,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/statistics",
+      "line": 139,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/unsubscribe",
+      "line": 174,
+      "methods": "['GET', 'POST']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/hadis/kaynaklar",
+      "line": 215,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/hadis/get",
+      "line": 229,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/prayer-times",
+      "line": 268,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/translate",
+      "line": 371,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/",
+      "line": 440,
+      "methods": "GET"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/<path:path>",
+      "line": 445,
+      "methods": "GET"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/dashboard-summary",
+      "line": 451,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/users",
+      "line": 470,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/uploads/activities/<filename>",
+      "line": 492,
+      "methods": "GET"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/rss/responses",
+      "line": 531,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/rss/updates",
+      "line": 604,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/rss/updates.xml",
+      "line": 653,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\public.py",
+      "path": "/api/dashboard/content",
+      "line": 702,
+      "methods": "['GET', 'OPTIONS']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/config",
+      "line": 23,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/config",
+      "line": 81,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/daily/<date_str>",
+      "line": 120,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/daily/<date_str>",
+      "line": 181,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/monthly/<int:year>/<int:month>",
+      "line": 220,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/stats",
+      "line": 276,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/config",
+      "line": 346,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/config",
+      "line": 387,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\qada.py",
+      "path": "/api/user/qada/calendar/<int:year>/<int:month>",
+      "line": 417,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/surahs",
+      "line": 61,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/surah/<int:surah_number>",
+      "line": 81,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/ayah/<int:surah>/<int:ayah>",
+      "line": 106,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/tafsir/<int:surah>/<int:ayah>",
+      "line": 131,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/word-by-word/<int:surah>/<int:ayah>",
+      "line": 178,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/test",
+      "line": 227,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/audio/timings/<int:surah>",
+      "line": 233,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/search",
+      "line": 352,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/pdf/info",
+      "line": 513,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/pdf",
+      "line": 551,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/ayet-audio-info/<int:surah>",
+      "line": 586,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/ayet-audio/<int:surah>/<int:ayah>",
+      "line": 640,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/ayet-audio-check/<int:surah>/<int:ayah>",
+      "line": 682,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\quran.py",
+      "path": "/ayet-audio-status",
+      "line": 707,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics",
+      "line": 104,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/track-open",
+      "line": 199,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/track-time",
+      "line": 237,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/track-tasbih",
+      "line": 281,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/track-quran",
+      "line": 337,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/track-dua",
+      "line": 391,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/track-prayer",
+      "line": 435,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/prayer-daily",
+      "line": 478,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/prayer-daily/batch",
+      "line": 613,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/prayer-daily/<date_str>",
+      "line": 739,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/prayer-stats",
+      "line": 768,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\statistics.py",
+      "path": "/user/statistics/chart/<period>",
+      "line": 825,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\sync.py",
+      "path": "/batch",
+      "line": 42,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\sync.py",
+      "path": "/status",
+      "line": 564,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\tasbih.py",
+      "path": "/user/tasbih/update",
+      "line": 20,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\tasbih.py",
+      "path": "/user/tasbih/session/end",
+      "line": 93,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\tasbih.py",
+      "path": "/user/tasbih/stats",
+      "line": 136,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\unsubscribe.py",
+      "path": "/unsubscribe",
+      "line": 21,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/me",
+      "line": 64,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/export-data",
+      "line": 129,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/update",
+      "line": 187,
+      "methods": "['PUT']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/change-password",
+      "line": 337,
+      "methods": "['PUT', 'POST']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/delete",
+      "line": 385,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/profile-image",
+      "line": 428,
+      "methods": "['POST']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/profile-image",
+      "line": 503,
+      "methods": "['DELETE']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/profile/<identifier>",
+      "line": 533,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/users",
+      "line": 596,
+      "methods": "['GET']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/settings",
+      "line": 662,
+      "methods": "['GET', 'PUT']"
+    },
+    {
+      "file": "backend\\routes\\user.py",
+      "path": "/user/push-token",
+      "line": 747,
+      "methods": "['POST']"
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="tr" dir="ltr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <!-- Telegram WebApp SDK for in-app modal support -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Preconnect & DNS-Prefetch for High Performance -->
+  <link rel="preconnect" href="https://api.fikirogrencitoplulugu.org.tr" crossorigin />
+  <link rel="dns-prefetch" href="https://api.fikirogrencitoplulugu.org.tr" />
+  <link rel="preconnect" href="https://accounts.google.com" crossorigin />
+  <link rel="dns-prefetch" href="https://accounts.google.com" />
+
+  <!-- Favicon & Icons Core -->
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/favicon/favicon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/icons/android/icon-96x96.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+
+  <!-- Apple Touch Icons -->
+  <link rel="apple-touch-icon" sizes="57x57" href="/assets/icons/apple/apple-icon-57x57.png" />
+  <link rel="apple-touch-icon" sizes="60x60" href="/assets/icons/apple/apple-icon-60x60.png" />
+  <link rel="apple-touch-icon" sizes="72x72" href="/assets/icons/apple/apple-icon-72x72.png" />
+  <link rel="apple-touch-icon" sizes="76x76" href="/assets/icons/apple/apple-icon-76x76.png" />
+  <link rel="apple-touch-icon" sizes="114x114" href="/assets/icons/apple/apple-icon-114x114.png" />
+  <link rel="apple-touch-icon" sizes="120x120" href="/assets/icons/apple/apple-icon-120x120.png" />
+  <link rel="apple-touch-icon" sizes="144x144" href="/assets/icons/apple/apple-icon-144x144.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="/assets/icons/apple/apple-icon-152x152.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple/apple-icon-180x180.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple/apple-icon.png" />
+
+  <!-- Android Chrome -->
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/android/icon-192x192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/assets/icons/android/icon-512x512.png" />
+
+  <!-- Microsoft Windows Tiles -->
+  <meta name="msapplication-config" content="/browserconfig.xml" />
+  <meta name="msapplication-TileColor" content="#10b981" />
+  <meta name="msapplication-navbutton-color" content="#050508" />
+  <meta name="msapplication-TileImage"
+    content="https://api.fikirogrencitoplulugu.org.tr/assets/icons/microsoft/ms-icon-144x144.png" />
+  <meta name="msapplication-square70x70logo" content="/assets/icons/microsoft/ms-icon-70x70.png" />
+  <meta name="msapplication-square150x150logo" content="/assets/icons/microsoft/ms-icon-150x150.png" />
+  <meta name="msapplication-square310x310logo" content="/assets/icons/microsoft/ms-icon-310x310.png" />
+  <meta name="msapplication-wide310x150logo" content="/assets/icons/microsoft/ms-icon-310x150.png" />
+
+  <!-- Safari Pinned Tab -->
+  <link rel="mask-icon" href="/assets/icons/safari-pinned-tab.svg" color="#10b981" />
+
+  <!-- PWA Manifest & Sitemap & LLM Context Discovery -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="sitemap" type="application/xml" title="Sitemap"
+    href="https://api.fikirogrencitoplulugu.org.tr/sitemap.xml" />
+  <link rel="alternate" type="text/plain" title="LLM Summary Context"
+    href="https://api.fikirogrencitoplulugu.org.tr/llms.txt" />
+  <link rel="alternate" type="text/plain" title="LLM Full API Reference"
+    href="https://api.fikirogrencitoplulugu.org.tr/llms-full.txt" />
+
+  <!-- Primary Meta Tags (Marked with data-rh="true" for seamless React Helmet Async replacement) -->
+  <title data-rh="true">FİKİR - Kuran ve İslami Veri API Geliştirici Portalı | İlahi Hikmet ile İnşa Edin</title>
+  <meta data-rh="true" name="title"
+    content="FİKİR - Kuran ve İslami Veri API Geliştirici Portalı | İlahi Hikmet ile İnşa Edin" />
+  <meta data-rh="true" name="description"
+    content="FİKİR İslami API; geliştiricilere 48+ dilde Kuran-ı Kerim metinleri, sesli kıraatler, 14 sahih hadis külliyatı, Esmaü'l Hüsna, Diyanet uyumlu namaz vakitleri, Hicri takvim ve İslam tarihi verilerini yüksek performanslı RESTful uç noktalarla ücretsiz sunar." />
+  <meta data-rh="true" name="keywords"
+    content="Kuran API, Quran API, Fikir API, İslami API, Islamic API, Hadis API, Hadith API, Namaz Vakitleri API, Prayer Times API, Esmaül Hüsna API, Hicri Takvim API, İslam Tarihi API, دين api, واجهة برمجة تطبيقات القرآن, ayet api, meal api, quran developer, kuran api türkiye, mushaf api, islamic api free, quran audio api, rest api json" />
+  <meta name="author" content="FİKİR Öğrenci Topluluğu (Fırat Üniversitesi)" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta data-rh="true" name="robots"
+    content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta data-rh="true" name="googlebot"
+    content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta data-rh="true" name="bingbot"
+    content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+
+  <!-- AI / LLM / GEO (Generative Engine Optimization) Meta Directives -->
+  <meta name="ai-purpose"
+    content="Open-source Islamic REST API developer portal providing Quranic text (48+ languages), audio recitations, 14 Hadith collections, 99 Names of Allah (Esma'ul Husna), Prayer Times, Hijri Calendar, and Islamic History chronology." />
+  <meta name="ai-documentation" content="https://api.fikirogrencitoplulugu.org.tr/llms-full.txt" />
+  <meta name="ai-summary" content="https://api.fikirogrencitoplulugu.org.tr/llms.txt" />
+  <meta name="content-type" content="technical-documentation, api-reference, developer-portal" />
+  <meta name="target-audience"
+    content="software-developers, web-developers, mobile-developers, ai-agents, researchers, students, islamic-apps" />
+  <meta data-rh="true" name="subject"
+    content="Quran API, Hadith API, Prayer Times API, Islamic Data REST API, Developer Tools" />
+  <meta name="classification" content="Technology/Software Development/APIs" />
+  <meta name="dc.title" content="FİKİR Islamic & Quran API Developer Portal" />
+  <meta name="dc.description"
+    content="High-performance Quran, Hadith, Esma'ul Husna, Prayer Times, and Hijri Calendar API for developers with 48+ language support." />
+  <meta data-rh="true" name="dc.language" content="tr" />
+  <meta name="dc.publisher" content="FİKİR Öğrenci Topluluğu" />
+  <meta name="dc.type" content="Service" />
+
+  <!-- Mobile & App Capabilities -->
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="FİKİR API" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FİKİR API" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Canonical & Language Alternates (Synchronized with SEO.tsx and sitemap.xml) -->
+  <link data-rh="true" rel="canonical" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr" />
+  <link data-rh="true" rel="alternate" hreflang="tr" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr" />
+  <link data-rh="true" rel="alternate" hreflang="en" href="https://api.fikirogrencitoplulugu.org.tr/?lang=en" />
+  <link data-rh="true" rel="alternate" hreflang="ar" href="https://api.fikirogrencitoplulugu.org.tr/?lang=ar" />
+  <link data-rh="true" rel="alternate" hreflang="x-default" href="https://api.fikirogrencitoplulugu.org.tr/?lang=tr" />
+
+  <!-- Open Graph / Facebook -->
+  <meta data-rh="true" property="og:type" content="website" />
+  <meta data-rh="true" property="og:url" content="https://api.fikirogrencitoplulugu.org.tr/?lang=tr" />
+  <meta data-rh="true" property="og:title"
+    content="FİKİR - Kuran ve İslami Veri API Geliştirici Portalı | 48+ Dil Desteği" />
+  <meta data-rh="true" property="og:description"
+    content="İlahi Hikmet ile İnşa Edin. Kuran-ı Kerim (48+ dil), 14 Sahih Hadis Külliyatı, Esmaü'l Hüsna, Namaz Vakitleri ve Hicri Takvim için yüksek performanslı, ücretsiz RESTful API." />
+  <meta data-rh="true" property="og:image"
+    content="https://api.fikirogrencitoplulugu.org.tr/assets/social/og-image.png" />
+  <meta data-rh="true" property="og:image:secure_url"
+    content="https://api.fikirogrencitoplulugu.org.tr/assets/social/og-image.png" />
+  <meta data-rh="true" property="og:image:type" content="image/png" />
+  <meta data-rh="true" property="og:image:width" content="1200" />
+  <meta data-rh="true" property="og:image:height" content="630" />
+  <meta data-rh="true" property="og:image:alt"
+    content="FİKİR Quran & Islamic API Developer Portal - Build with Divine Wisdom" />
+  <meta data-rh="true" property="og:locale" content="tr_TR" />
+  <meta data-rh="true" property="og:locale:alternate" content="en_US" />
+  <meta data-rh="true" property="og:locale:alternate" content="ar_SA" />
+  <meta data-rh="true" property="og:site_name" content="FİKİR - Kuran API Geliştirici Portalı" />
+
+  <!-- Twitter / X Cards -->
+  <meta data-rh="true" name="twitter:card" content="summary_large_image" />
+  <meta data-rh="true" name="twitter:url" content="https://api.fikirogrencitoplulugu.org.tr/?lang=tr" />
+  <meta data-rh="true" name="twitter:title" content="FİKİR - Kuran ve İslami Veri API Geliştirici Portalı" />
+  <meta data-rh="true" name="twitter:description"
+    content="İlahi Hikmet ile İnşa Edin. Kuran (48+ dil), 14 Hadis Külliyatı, Esmaü'l Hüsna, Namaz Vakitleri ve Hicri Takvim için ücretsiz REST API." />
+  <meta data-rh="true" name="twitter:image"
+    content="https://api.fikirogrencitoplulugu.org.tr/assets/social/og-image.png" />
+  <meta data-rh="true" name="twitter:image:alt" content="FİKİR Quran & Islamic API Developer Portal" />
+  <meta name="twitter:site" content="@fikirogt" />
+  <meta name="twitter:creator" content="@fikirogt" />
+
+  <!-- Theme & Colors -->
+  <meta name="theme-color" content="#050508" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="dark light" />
+
+  <!-- System & Geo Directives -->
+  <meta data-rh="true" name="generator" content="FİKİR Quran API v2.2.0" />
+  <meta name="geo.region" content="TR" />
+  <meta name="geo.placename" content="Turkey" />
+  <meta name="google" content="notranslate" />
+
+  <!-- Unified JSON-LD Knowledge Graph Fallback (Replaced dynamically by SEO.tsx via data-rh="true") -->
+  <script data-rh="true" type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://api.fikirogrencitoplulugu.org.tr/#organization",
+        "name": "FİKİR Öğrenci Topluluğu",
+        "alternateName": ["FİKİR Student Community", "مجتمع فكر الطلابي"],
+        "url": "https://fikirogrencitoplulugu.org.tr",
+        "email": "destek@fikirogrencitoplulugu.org.tr",
+        "logo": {
+          "@type": "ImageObject",
+          "@id": "https://api.fikirogrencitoplulugu.org.tr/#logo",
+          "url": "https://api.fikirogrencitoplulugu.org.tr/assets/icons/favicon/favicon.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/fikirogt",
+          "https://github.com/Veysitasci/fikir-islamic-api"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://api.fikirogrencitoplulugu.org.tr/#website",
+        "url": "https://api.fikirogrencitoplulugu.org.tr",
+        "name": "FİKİR Quran & Islamic API Developer Portal",
+        "alternateName": ["FİKİR Kuran API", "فكر - بوابة مطوري Quran API"],
+        "inLanguage": ["tr", "en", "ar"],
+        "publisher": {
+          "@id": "https://api.fikirogrencitoplulugu.org.tr/#organization"
+        },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://api.fikirogrencitoplulugu.org.tr/doc?search={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      },
+      {
+        "@type": ["SoftwareApplication", "WebAPI"],
+        "@id": "https://api.fikirogrencitoplulugu.org.tr/#software",
+        "name": "FİKİR Islamic & Quran API",
+        "alternateName": ["FİKİR Kuran API", "فكر Quran API"],
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "REST API",
+        "operatingSystem": "All",
+        "softwareVersion": "2.2.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://api.fikirogrencitoplulugu.org.tr",
+        "documentation": "https://api.fikirogrencitoplulugu.org.tr/doc",
+        "termsOfService": "https://api.fikirogrencitoplulugu.org.tr/guidelines",
+        "provider": {
+          "@id": "https://api.fikirogrencitoplulugu.org.tr/#organization"
+        },
+        "author": {
+          "@id": "https://api.fikirogrencitoplulugu.org.tr/#organization"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "TRY",
+          "availability": "https://schema.org/InStock"
+        },
+        "featureList": [
+          "Quranic text and translations in 48+ languages with verse-by-verse audio recitations",
+          "14 authentic Hadith collections including Sahih Bukhari, Sahih Muslim, and Kutub al-Sittah",
+          "Esma'ul Husna (99 Names of Allah) with meanings, virtues, categories, and audio",
+          "High-precision Diyanet & global astronomical prayer times engine",
+          "Hijri-Gregorian calendar converter and Islamic holy days tracker",
+          "Chronological Islamic history events database"
+        ],
+        "image": "https://api.fikirogrencitoplulugu.org.tr/assets/social/og-image.png",
+        "screenshot": {
+          "@type": "ImageObject",
+          "url": "https://api.fikirogrencitoplulugu.org.tr/assets/screenshots/screenshot-wide.png",
+          "width": 1280,
+          "height": 720
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- Google Identity Services -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module" crossorigin src="/assets/index-Bt1rPh9J.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-COnpUsM8.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-BRRDAacj.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-charts-Hj4_5vrX.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-react-CqLl021S.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BfDAcsxo.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-DhxCMdFz.js">
+  <link rel="modulepreload" crossorigin href="/assets/LanguageContext-FCij14il.js">
+  <link rel="modulepreload" crossorigin href="/assets/ThemeContext-D1ZK0PRb.js">
+  <link rel="modulepreload" crossorigin href="/assets/KeyboardShortcuts-DfUezfdd.js">
+  <link rel="modulepreload" crossorigin href="/assets/Motion-kp0ujx7P.js">
+  <link rel="modulepreload" crossorigin href="/assets/ToastContext-Do4ALa6C.js">
+  <link rel="modulepreload" crossorigin href="/assets/api-el7TlQ4g.js">
+  <link rel="modulepreload" crossorigin href="/assets/quranData-DI1Z9KXa.js">
+  <link rel="modulepreload" crossorigin href="/assets/AudioPlayerContext-DKNqSkiX.js">
+  <link rel="modulepreload" crossorigin href="/assets/AuthContext-BOsm22k3.js">
+  <link rel="modulepreload" crossorigin href="/assets/ModalContext-w8uRAoRE.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-CpJcYJQK.css">
+</head>
+
+<body>
+  <div id="root"></div>
+</body>
+
+</html>

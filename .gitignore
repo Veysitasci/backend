@@ -1,0 +1,91 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+# .env.example tutulmalı (şablon olarak)
+!.env.example
+
+# Database & Runtime Data
+*.db
+*.sqlite
+*.sqlite3
+instance/
+data/ai_cache.json
+data/ai_usage.json
+data/ai_guest_usage.json
+data/telegram_user_settings.json
+blocked_ips.json
+allowed_clients.json
+
+# Logs
+logs/
+*.log
+
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Archives and large bundles
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# Uploads & Media / Data Assets (2.9 GB kept locally, ignored from git)
+uploads/*
+!uploads/**/.gitkeep
+routes/uploads/*
+!routes/uploads/**/.gitkeep
+backend/
+
+
+
+# Tooling and scratch directories
+.devin/
+.expo/
+scratch/
+*.log
+analyzer_run.log
+
+# Config files (generated)
+backend-config.json
+
+

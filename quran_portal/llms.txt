@@ -1,0 +1,80 @@
+# FİKİR Islamic API
+
+> Free, high-performance, open-source RESTful Islamic data engine built by Fırat University FİKİR Student Community. Provides Quranic texts and translations (48+ languages), verse-by-verse audio recitations, 14 authentic Hadith collections, Esma'ul Husna (99 Names of Allah), Diyanet & global astronomical prayer times, Hijri-Gregorian calendar conversions, and chronological Islamic history.
+
+- [Complete AI Agent & Developer Reference (llms-full.txt)](https://api.fikirogrencitoplulugu.org.tr/llms-full.txt): Full API specification with all endpoints, query parameters, exact JSON response schemas, TypeScript interfaces, and integration examples.
+- [Interactive Developer Portal](https://api.fikirogrencitoplulugu.org.tr): Web portal and live API playground.
+- [Interactive API Documentation](https://api.fikirogrencitoplulugu.org.tr/doc): Endpoint explorer and parameter reference.
+- [System Status & Health Monitor](https://api.fikirogrencitoplulugu.org.tr/status): Real-time uptime and latency telemetry.
+- [Usage Guidelines & Rate Limits](https://api.fikirogrencitoplulugu.org.tr/guidelines): Best practices, caching rules, and fair-use policies.
+- [Support & Contact](https://api.fikirogrencitoplulugu.org.tr/support): Developer assistance (`destek@fikirogrencitoplulugu.org.tr`).
+- [GitHub Repository](https://github.com/Veysitasci/fikir-islamic-api): Open-source repository and issue tracker.
+
+## Core Integration Specification
+- **API Base URL**: `https://api.fikirogrencitoplulugu.org.tr/api`
+- **Protocol & Encoding**: `HTTPS / TLS 1.3` — `application/json; charset=utf-8`
+- **Authentication**: None required for public REST endpoints.
+- **Rate Limits**: `100 requests / minute`, `1,000 requests / hour` per IP.
+- **Required Header**: `Accept: application/json`
+- **Recommended Header**: `X-App-Client: <YOUR-APP-NAME>` (Identifies client app and enables verified rate-limit exemptions).
+- **License**: MIT (Free for commercial and non-commercial applications).
+
+## Endpoints Summary
+
+### 1. Quran & Multilingual Recitations (`v2`)
+- `GET /api/fikir/quran/v2/languages` — List all 48+ supported ISO-2 language codes (`tr`, `en`, `ar`, `fr`, `de`, `id`, `ur`, etc.).
+- `GET /api/fikir/quran/v2/editions` — Complete catalog of translation editions across all languages.
+- `GET /api/fikir/quran/v2/editions/{lang}` — Available translation editions for a specific ISO-2 language code (e.g., `diyanet`, `elmalili`, `sahih`).
+- `GET /api/fikir/quran/v2/{lang}/{edition}/surahs` — Metadata for all 114 Surahs (name, Arabic title, revelation place, verse count, Juz mapping).
+- `GET /api/fikir/quran/v2/{lang}/{edition}/surah/{no}` — Full Surah (1–114) with Arabic script, translation, and verse audio URLs.
+- `GET /api/fikir/quran/v2/{lang}/{edition}/surah/{surah}/{ayah}` — Single Ayah (`surah`: 1–114, `ayah`: verse number) with Arabic text, translation, and audio URL.
+- `GET /api/fikir/quran/v2/{lang}/{edition}/juz/{no}` — All verses within a specific Juz (1–30).
+- `GET /api/fikir/quran/v2/{lang}/{edition}/page/{no}` — All verses on a standard Medina Mushaf page (1–604).
+- `GET /api/fikir/quran/v2/{lang}/{edition}/search?q={keyword}` — Full-text keyword search inside the specified translation edition.
+- `GET /api/fikir/quran/v2/{lang}/{edition}/random` — Randomly selected Ayah with translation and audio URL.
+
+### 2. Hadith Library (`v1`)
+- `GET /api/hadith/languages` — Supported language codes for Hadith collections.
+- `GET /api/hadith/collections/{lang}` — Metadata for 14 authentic collections (`buhari`, `muslim`, `tirmizi`, `ebudavud`, `nesai`, `ibnmace`, `muvatta`, `ahmed`, `riyazussalihin`, `bulugulmeram`, `kirkhadis`, `edebulmufrad`, `semail`, `miskat`).
+- `GET /api/hadith/{lang}/{collection}` — Paginated/listed Hadiths within the specified collection.
+- `GET /api/hadith/{lang}/{collection}/{no}` — Full Hadith record (Arabic text, translation, narrator chain, chapter, authenticity grade).
+- `GET /api/hadith/random` — Random Hadith across all collections.
+- `GET /api/hadith/{lang}/{collection}/random` — Random Hadith from a specific collection.
+- `GET /api/hadith/search?q={keyword}` — Global full-text search across Hadith texts and narrators.
+
+### 3. Esma'ul Husna — 99 Names of Allah (`v1`)
+- `GET /api/fikir/esmahusna/languages` — Supported language codes.
+- `GET /api/fikir/esmahusna/{lang}` — All 99 Names (Optional query params: `?category=`, `?search=`, `?limit=`).
+- `GET /api/fikir/esmahusna/{lang}/{no}` — Single Name details (1–99: Arabic calligraphy, transliteration, meaning, virtue, category tags, hex color, audio filename).
+- `GET /api/fikir/esmahusna/{lang}/categories` — Thematic categories (`Uluhiyet`, `Rahmet`, `Kudret`, etc.) with counts.
+- `GET /api/fikir/esmahusna/{lang}/random` — Randomly selected Name of Allah.
+- `GET /api/fikir/esmahusna/audio-sources` — Metadata for Esma'ul Husna audio reciters.
+
+### 4. Prayer Times & Hijri Calendar Engine (`v1`)
+- `GET /api/fikir/prayer/turkey?city={city}&district={district}&range={today|week|month}&date={YYYY-MM-DD}` — High-precision Diyanet prayer times (`imsak`, `gunes`, `ogle`, `ikindi`, `aksam`, `yatsi`).
+- `GET /api/fikir/prayer/global?city={city}&country={country}&latitude={lat}&longitude={lon}&method={id}` — Astronomically calculated global prayer times.
+- `GET /api/fikir/prayer/methods` — Calculation methods catalog (`Diyanet`, `MWL`, `ISNA`, `Egyptian`, `Umm al-Qura`).
+- `GET /api/fikir/prayer/cities` — Supported cities and districts catalog.
+- `GET /api/fikir/calendar/today?lang={lang}&country={code}&lat={lat}&lon={lon}&offset={days}` — Today's Gregorian & Hijri dates and active holy day flags.
+- `GET /api/fikir/calendar/special-days?year={h1448|m2026}&g_year={2026}` — Full list of Islamic holy nights (Kandils) and religious holidays.
+- `GET /api/fikir/calendar/next-special-day` — Countdown and metadata for the nearest upcoming Islamic holy day/night.
+- `GET /api/fikir/calendar/hijri-to-gregorian?year={y}&month={m}&day={d}` — Convert Hijri date to Gregorian.
+- `GET /api/fikir/calendar/gregorian-to-hijri?year={y}&month={m}&day={d}` — Convert Gregorian date to Hijri.
+- `GET /api/fikir/calendar/month?year={y}&month={m}` — Monthly day-by-day Gregorian-to-Hijri mapping matrix.
+
+### 5. Islamic History Chronology (`v1`)
+- `GET /api/fikir/history/eras` — Historical eras catalog (Prophetic Era / Asr-ı Saadet, Rashidun Caliphate, Umayyad, Abbasid, Ottoman, Modern).
+- `GET /api/fikir/history/events?era={era_slug}` — Chronological historical events with Hijri/Gregorian year, summary, detailed narrative, and significance score.
+
+## Response Envelopes & Error Handling
+- Standard success envelope: `{"status": "success", "data": ...}` (or `{"success": true, "language": "...", "data": ...}` on Esma'ul Husna endpoints).
+- Standard error envelope (`400`, `401`, `404`, `429`, `500`):
+```json
+{
+  "status": "error",
+  "error": {
+    "code": 429,
+    "message": "Too Many Requests - Rate limit exceeded. Limit is 100 requests per minute.",
+    "timestamp": "2026-10-15T00:00:00Z"
+  }
+}

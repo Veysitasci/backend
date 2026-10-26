@@ -1,0 +1,94 @@
+# ============================================
+# FİKİR Quran API - Robots.txt
+# Portal: https://api.fikirogrencitoplulugu.org.tr
+# ============================================
+
+# General Crawlers (Google, Bing, etc.)
+User-agent: *
+Allow: /
+Allow: /doc
+Allow: /about
+Allow: /guidelines
+Allow: /support
+Allow: /status
+Allow: /privacy
+Allow: /kvkk
+Allow: /calendar
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /profile
+Disallow: /edit-profile
+Disallow: /complete-profile
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+Disallow: /2fa
+Disallow: /verify
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-password-change
+
+# AI / LLM Crawlers — Full access to public content + LLM context files
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+User-agent: Anthropic-AI
+Allow: /
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /profile
+Disallow: /admin
+
+# Crawl-delay for aggressive bots
+User-agent: SemrushBot
+Crawl-delay: 5
+
+User-agent: AhrefsBot
+Crawl-delay: 5
+
+# Host
+Host: api.fikirogrencitoplulugu.org.tr
+
+# Sitemaps
+Sitemap: https://api.fikirogrencitoplulugu.org.tr/sitemap.xml

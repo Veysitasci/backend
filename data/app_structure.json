@@ -1,0 +1,1128 @@
+{
+  "mobil": {
+    "menu_navigation": [
+      {
+        "label": "Kur'an-ı Kerim",
+        "route": "/(tabs)/quran",
+        "description": "Okuma ve dinleme"
+      },
+      {
+        "label": "Namaz Vakitleri",
+        "route": "/(tabs)/namaz",
+        "description": "Vakit takibi"
+      },
+      {
+        "label": "Tespih",
+        "route": "/tespih",
+        "description": "Dijital tespih"
+      },
+      {
+        "label": "Dualar",
+        "route": "/dua",
+        "description": "Günlük dualar"
+      },
+      {
+        "label": "Kıble",
+        "route": "/qibla",
+        "description": "Kıble yönü"
+      },
+      {
+        "label": "Hatim",
+        "route": "/hatim",
+        "description": "Hatim takibi"
+      },
+      {
+        "label": "Hac & Umre",
+        "route": "/hac-umre",
+        "description": "Rehber ve dualar"
+      },
+      {
+        "label": "Dini Günler",
+        "route": "/religious-days",
+        "description": "Kandil ve bayramlar"
+      },
+      {
+        "label": "Ramazan",
+        "route": "/ramadan",
+        "description": "İmsakiye ve takip"
+      },
+      {
+        "label": "Kaza Namazları",
+        "route": "/kaza-namaz",
+        "description": "Kaza takibi"
+      },
+      {
+        "label": "Günlük İçerik",
+        "route": "/daily-content",
+        "description": "Ayet, hadis, söz"
+      },
+      {
+        "label": "Esmâ-ül Hüsnâ",
+        "route": "/esma-ul-husna",
+        "description": "Allah'ın 99 ismi"
+      },
+      {
+        "label": "Kütüphane",
+        "route": "/library",
+        "description": "İslami kitaplar"
+      },
+      {
+        "label": "Hadis",
+        "route": "/hadith",
+        "description": "70 dilde hadis koleksiyonu"
+      },
+      {
+        "label": "Ruh Analizi",
+        "route": "__sentiment__",
+        "description": "Ruh haline göre içerik"
+      },
+      {
+        "label": "İslam Tarihi",
+        "route": "/islamic-history",
+        "description": "İnteraktif tarih haritası"
+      },
+      {
+        "label": "Sanal Müze",
+        "route": "/museum-history",
+        "description": "Dünya sanat eserleri"
+      },
+      {
+        "label": "Oyunlar",
+        "route": "/games",
+        "description": "İslami eğitici oyunlar"
+      },
+      {
+        "label": "Sure Eşleştirme",
+        "route": "/game-surah-puzzle",
+        "description": "Arapça sure eşleştirme ve bulmaca oyunu"
+      },
+      {
+        "label": "Abdest Sıralama",
+        "route": "/game-wudu-order",
+        "description": "Abdest adımları oyunu"
+      },
+      {
+        "label": "Esma Eşleştirme",
+        "route": "/game-esma-match",
+        "description": "99 isim eşleştirme"
+      },
+      {
+        "label": "Etkinlikler",
+        "route": "/(tabs)/activities",
+        "description": "Yaklaşan etkinlikler"
+      },
+      {
+        "label": "Galeri",
+        "route": "/(tabs)/activities?openGallery=true",
+        "description": "Fotoğraflar"
+      },
+      {
+        "label": "Topluluk",
+        "route": "/community",
+        "description": "Üyeler"
+      },
+      {
+        "label": "Forum",
+        "route": "/forum",
+        "description": "Tartışmalar"
+      },
+      {
+        "label": "Bülten",
+        "route": "/newsletter",
+        "description": "Makale ve haberler"
+      },
+      {
+        "label": "Duyurular",
+        "route": "/announcements",
+        "description": "Son haberler"
+      },
+      {
+        "label": "Zekat Hesaplayıcı",
+        "route": "/zakat",
+        "description": "Zekatını hesapla"
+      },
+      {
+        "label": "İstatistiklerim",
+        "route": "/statistics",
+        "description": "İlerlemen"
+      },
+      {
+        "label": "Hava Durumu",
+        "route": "/weather",
+        "description": "Güncel hava"
+      }
+    ],
+    "screens": [
+      {
+        "name": "+not-found",
+        "file_path": "+not-found.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "+Not Found"
+      },
+      {
+        "name": "about",
+        "file_path": "about.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "About"
+      },
+      {
+        "name": "admin-activities",
+        "file_path": "admin-activities.tsx",
+        "description": "as ImagePicker from 'expo-image-picker';",
+        "label": "Admin Activities"
+      },
+      {
+        "name": "admin-announcements",
+        "file_path": "admin-announcements.tsx",
+        "description": "as ImagePicker from 'expo-image-picker';",
+        "label": "Admin Announcements"
+      },
+      {
+        "name": "admin-forum",
+        "file_path": "admin-forum.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Admin Forum"
+      },
+      {
+        "name": "admin-library",
+        "file_path": "admin-library.tsx",
+        "description": "as DocumentPicker from 'expo-document-picker';",
+        "label": "Admin Library"
+      },
+      {
+        "name": "admin-messages",
+        "file_path": "admin-messages.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Admin Messages"
+      },
+      {
+        "name": "admin-newsletter",
+        "file_path": "admin-newsletter.tsx",
+        "description": "as ImagePicker from 'expo-image-picker';",
+        "label": "Admin Newsletter"
+      },
+      {
+        "name": "admin-user-list",
+        "file_path": "admin-user-list.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Admin User List"
+      },
+      {
+        "name": "admin-users",
+        "file_path": "admin-users.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Admin Users"
+      },
+      {
+        "name": "admin",
+        "file_path": "admin.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Admin"
+      },
+      {
+        "name": "announcements",
+        "file_path": "announcements.tsx",
+        "description": "Son haberler",
+        "label": "Duyurular"
+      },
+      {
+        "name": "artwork-detail",
+        "file_path": "artwork-detail.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Artwork Detail"
+      },
+      {
+        "name": "community",
+        "file_path": "community.tsx",
+        "description": "Üyeler",
+        "label": "Topluluk"
+      },
+      {
+        "name": "daily-content",
+        "file_path": "daily-content.tsx",
+        "description": "Günlük İçerikler Sayfası",
+        "label": "Günlük İçerik"
+      },
+      {
+        "name": "devices",
+        "file_path": "devices.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Devices"
+      },
+      {
+        "name": "docx-reader",
+        "file_path": "docx-reader.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Docx Reader"
+      },
+      {
+        "name": "dua",
+        "file_path": "dua.tsx",
+        "description": "Günlük dualar",
+        "label": "Dualar"
+      },
+      {
+        "name": "epub-reader",
+        "file_path": "epub-reader.tsx",
+        "description": "as Clipboard from 'expo-clipboard';",
+        "label": "Epub Reader"
+      },
+      {
+        "name": "esma-ul-husna",
+        "file_path": "esma-ul-husna.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Esmâ-ül Hüsnâ"
+      },
+      {
+        "name": "event-detail",
+        "file_path": "event-detail.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Event Detail"
+      },
+      {
+        "name": "feedback",
+        "file_path": "feedback.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Feedback"
+      },
+      {
+        "name": "fikir",
+        "file_path": "fikir.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Fikir"
+      },
+      {
+        "name": "forgot-password",
+        "file_path": "forgot-password.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Forgot Password"
+      },
+      {
+        "name": "forum",
+        "file_path": "forum.tsx",
+        "description": "as FileSystem from 'expo-file-system/legacy';",
+        "label": "Forum"
+      },
+      {
+        "name": "game-arabic-race",
+        "file_path": "game-arabic-race.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Game Arabic Race"
+      },
+      {
+        "name": "game-dua-match",
+        "file_path": "game-dua-match.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Game Dua Match"
+      },
+      {
+        "name": "game-esma-match",
+        "file_path": "game-esma-match.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Esma Eşleştirme"
+      },
+      {
+        "name": "game-memory-3d",
+        "file_path": "game-memory-3d.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Game Memory 3D"
+      },
+      {
+        "name": "game-quran-race",
+        "file_path": "game-quran-race.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Game Quran Race"
+      },
+      {
+        "name": "game-sudoku",
+        "file_path": "game-sudoku.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Game Sudoku"
+      },
+      {
+        "name": "game-surah-puzzle",
+        "file_path": "game-surah-puzzle.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Sure Eşleştirme"
+      },
+      {
+        "name": "game-word-guess",
+        "file_path": "game-word-guess.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Game Word Guess"
+      },
+      {
+        "name": "game-wudu-order",
+        "file_path": "game-wudu-order.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Abdest Sıralama"
+      },
+      {
+        "name": "games",
+        "file_path": "games.tsx",
+        "description": "İslami eğitici oyunlar",
+        "label": "Oyunlar"
+      },
+      {
+        "name": "guide",
+        "file_path": "guide.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Guide"
+      },
+      {
+        "name": "hac-umre",
+        "file_path": "hac-umre.tsx",
+        "description": "as Clipboard from 'expo-clipboard';",
+        "label": "Hac & Umre"
+      },
+      {
+        "name": "hadith",
+        "file_path": "hadith.tsx",
+        "description": "70 dilde hadis koleksiyonu",
+        "label": "Hadis"
+      },
+      {
+        "name": "hatim",
+        "file_path": "hatim.tsx",
+        "description": "Hatim takibi",
+        "label": "Hatim"
+      },
+      {
+        "name": "help",
+        "file_path": "help.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Help"
+      },
+      {
+        "name": "islamic-history",
+        "file_path": "islamic-history.tsx",
+        "description": "İslam Tarihi Sayfası",
+        "label": "İslam Tarihi"
+      },
+      {
+        "name": "kaza-namaz",
+        "file_path": "kaza-namaz.tsx",
+        "description": "Kaza Namazları Takip Sayfası",
+        "label": "Kaza Namazları"
+      },
+      {
+        "name": "library",
+        "file_path": "library.tsx",
+        "description": "as FileSystem from 'expo-file-system/legacy';",
+        "label": "Kütüphane"
+      },
+      {
+        "name": "lock-screen-view",
+        "file_path": "lock-screen-view.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Lock Screen View"
+      },
+      {
+        "name": "login",
+        "file_path": "login.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Login"
+      },
+      {
+        "name": "museum-history",
+        "file_path": "museum-history.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Sanal Müze"
+      },
+      {
+        "name": "museum-home",
+        "file_path": "museum-home.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Museum Home"
+      },
+      {
+        "name": "notification.click",
+        "file_path": "notification.click.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Notification.Click"
+      },
+      {
+        "name": "notifications",
+        "file_path": "notifications.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Notifications"
+      },
+      {
+        "name": "pdf-reader",
+        "file_path": "pdf-reader.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Pdf Reader"
+      },
+      {
+        "name": "privacy",
+        "file_path": "privacy.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Privacy"
+      },
+      {
+        "name": "profile",
+        "file_path": "profile.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Profile"
+      },
+      {
+        "name": "qibla",
+        "file_path": "qibla.tsx",
+        "description": "as Location from 'expo-location';",
+        "label": "Kıble"
+      },
+      {
+        "name": "quiz-play",
+        "file_path": "quiz-play.tsx",
+        "description": "İslami Quiz — Oyun Ekranı",
+        "label": "Quiz Play"
+      },
+      {
+        "name": "quiz",
+        "file_path": "quiz.tsx",
+        "description": "İslami Quiz — Bento Grid Ana Sayfa",
+        "label": "Quiz"
+      },
+      {
+        "name": "ramadan",
+        "file_path": "ramadan.tsx",
+        "description": "İmsakiye ve takip",
+        "label": "Ramazan"
+      },
+      {
+        "name": "register",
+        "file_path": "register.tsx",
+        "description": "Google Sign-In - Şu an devre dışı (Client ID'ler alındıktan sonra aktif edilecek)",
+        "label": "Register"
+      },
+      {
+        "name": "religious-days",
+        "file_path": "religious-days.tsx",
+        "description": "Dini Günler Sayfası",
+        "label": "Dini Günler"
+      },
+      {
+        "name": "report-bug",
+        "file_path": "report-bug.tsx",
+        "description": "as Device from 'expo-device';",
+        "label": "Report Bug"
+      },
+      {
+        "name": "reset-password",
+        "file_path": "reset-password.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Reset Password"
+      },
+      {
+        "name": "settings",
+        "file_path": "settings.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Settings"
+      },
+      {
+        "name": "statistics",
+        "file_path": "statistics.tsx",
+        "description": "İlerlemen",
+        "label": "İstatistiklerim"
+      },
+      {
+        "name": "terms",
+        "file_path": "terms.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Terms"
+      },
+      {
+        "name": "tespih",
+        "file_path": "tespih.tsx",
+        "description": "Dijital tespih",
+        "label": "Tespih"
+      },
+      {
+        "name": "verify-2fa",
+        "file_path": "verify-2fa.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Verify 2Fa"
+      },
+      {
+        "name": "verify-email",
+        "file_path": "verify-email.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Verify Email"
+      },
+      {
+        "name": "verify-password-change",
+        "file_path": "verify-password-change.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Verify Password Change"
+      },
+      {
+        "name": "weather",
+        "file_path": "weather.tsx",
+        "description": "as Location from 'expo-location';",
+        "label": "Hava Durumu"
+      },
+      {
+        "name": "zakat",
+        "file_path": "zakat.tsx",
+        "description": "Zekat Hesaplayıcı Sayfası",
+        "label": "Zekat Hesaplayıcı"
+      },
+      {
+        "name": "(tabs)\\activities",
+        "file_path": "(tabs)\\activities.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "(Tabs)\\Activities"
+      },
+      {
+        "name": "(tabs)\\index",
+        "file_path": "(tabs)\\index.tsx",
+        "description": "eslint-disable react-hooks/rules-of-hooks */",
+        "label": "(Tabs)\\Index"
+      },
+      {
+        "name": "(tabs)\\menu",
+        "file_path": "(tabs)\\menu.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "(Tabs)\\Menu"
+      },
+      {
+        "name": "(tabs)\\namaz",
+        "file_path": "(tabs)\\namaz.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "(Tabs)\\Namaz"
+      },
+      {
+        "name": "(tabs)\\quran",
+        "file_path": "(tabs)\\quran.tsx",
+        "description": "Kuran-ı Kerim Sayfası",
+        "label": "(Tabs)\\Quran"
+      },
+      {
+        "name": "(tabs)\\saturn-modal",
+        "file_path": "(tabs)\\saturn-modal.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "(Tabs)\\Saturn Modal"
+      },
+      {
+        "name": "forum\\[id]",
+        "file_path": "forum\\[id].tsx",
+        "description": "Tartışmalar",
+        "label": "Forum"
+      },
+      {
+        "name": "newsletter\\index",
+        "file_path": "newsletter\\index.tsx",
+        "description": "Makale ve haberler",
+        "label": "Bülten"
+      },
+      {
+        "name": "newsletter\\[id]",
+        "file_path": "newsletter\\[id].tsx",
+        "description": "Makale ve haberler",
+        "label": "Bülten"
+      },
+      {
+        "name": "notepad\\editor",
+        "file_path": "notepad\\editor.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Notepad\\Editor"
+      },
+      {
+        "name": "notepad\\index",
+        "file_path": "notepad\\index.tsx",
+        "description": "Mobil uygulama ekranı",
+        "label": "Notepad\\Index"
+      },
+      {
+        "name": "notepad\\trash",
+        "file_path": "notepad\\trash.tsx",
+        "description": "as Haptics from 'expo-haptics';",
+        "label": "Notepad\\Trash"
+      }
+    ]
+  },
+  "web": {
+    "pages": [
+      {
+        "name": "Home",
+        "file_path": "Home.jsx"
+      },
+      {
+        "name": "About",
+        "file_path": "About.jsx"
+      },
+      {
+        "name": "Announcements",
+        "file_path": "Announcements.jsx"
+      },
+      {
+        "name": "Events",
+        "file_path": "Events.jsx"
+      },
+      {
+        "name": "Newsletter",
+        "file_path": "Newsletter.jsx"
+      },
+      {
+        "name": "Profile",
+        "file_path": "Profile.jsx"
+      },
+      {
+        "name": "Routines",
+        "file_path": "Routines.jsx"
+      },
+      {
+        "name": "Contact",
+        "file_path": "Contact.jsx"
+      },
+      {
+        "name": "AdminPanel",
+        "file_path": "AdminPanel.jsx"
+      }
+    ]
+  },
+  "backend": {
+    "routes": [
+      {
+        "name": "activity",
+        "file_path": "activity.py",
+        "api_details": {
+          "blueprint": "activity_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "activity_guest",
+        "file_path": "activity_guest.py",
+        "api_details": {
+          "blueprint": "activity_guest_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "activity_photo",
+        "file_path": "activity_photo.py",
+        "api_details": {
+          "blueprint": "activity_photo_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "admin",
+        "file_path": "admin.py",
+        "api_details": {
+          "blueprint": "admin_bp",
+          "url_prefix": "/api/admin"
+        }
+      },
+      {
+        "name": "ai_chat",
+        "file_path": "ai_chat.py",
+        "api_details": {
+          "blueprint": "ai_chat",
+          "url_prefix": "/api/ai"
+        }
+      },
+      {
+        "name": "announcement",
+        "file_path": "announcement.py",
+        "api_details": null
+      },
+      {
+        "name": "audio",
+        "file_path": "audio.py",
+        "api_details": null
+      },
+      {
+        "name": "auth",
+        "file_path": "auth.py",
+        "api_details": {
+          "blueprint": "auth_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "captcha",
+        "file_path": "captcha.py",
+        "api_details": {
+          "blueprint": "captcha_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "compat",
+        "file_path": "compat.py",
+        "api_details": {
+          "blueprint": "compat_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "dashboard",
+        "file_path": "dashboard.py",
+        "api_details": {
+          "blueprint": "dashboard",
+          "url_prefix": "/api/dashboard"
+        }
+      },
+      {
+        "name": "epub",
+        "file_path": "epub.py",
+        "api_details": null
+      },
+      {
+        "name": "feedback",
+        "file_path": "feedback.py",
+        "api_details": {
+          "blueprint": "feedback_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "fikir_api",
+        "file_path": "fikir_api.py",
+        "api_details": {
+          "blueprint": "fikir_api",
+          "url_prefix": "/api/fikir"
+        }
+      },
+      {
+        "name": "files",
+        "file_path": "files.py",
+        "api_details": {
+          "blueprint": "files_bp",
+          "url_prefix": "/api/files"
+        }
+      },
+      {
+        "name": "forum",
+        "file_path": "forum.py",
+        "api_details": {
+          "blueprint": "forum_bp",
+          "url_prefix": "/api/forum"
+        }
+      },
+      {
+        "name": "hadith",
+        "file_path": "hadith.py",
+        "api_details": {
+          "blueprint": "hadith_bp",
+          "url_prefix": "/api/hadith"
+        }
+      },
+      {
+        "name": "hatim",
+        "file_path": "hatim.py",
+        "api_details": {
+          "blueprint": "hatim_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "ilim_proxy",
+        "file_path": "ilim_proxy.py",
+        "api_details": null
+      },
+      {
+        "name": "islamic_calendar",
+        "file_path": "islamic_calendar.py",
+        "api_details": null
+      },
+      {
+        "name": "leaderboard",
+        "file_path": "leaderboard.py",
+        "api_details": {
+          "blueprint": "leaderboard_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "library",
+        "file_path": "library.py",
+        "api_details": null
+      },
+      {
+        "name": "lock_screens",
+        "file_path": "lock_screens.py",
+        "api_details": null
+      },
+      {
+        "name": "museum",
+        "file_path": "museum.py",
+        "api_details": null
+      },
+      {
+        "name": "museum_v2",
+        "file_path": "museum_v2.py",
+        "api_details": null
+      },
+      {
+        "name": "newsletter",
+        "file_path": "newsletter.py",
+        "api_details": null
+      },
+      {
+        "name": "notepad",
+        "file_path": "notepad.py",
+        "api_details": null
+      },
+      {
+        "name": "notification",
+        "file_path": "notification.py",
+        "api_details": null
+      },
+      {
+        "name": "notification_sounds",
+        "file_path": "notification_sounds.py",
+        "api_details": null
+      },
+      {
+        "name": "prayer_times",
+        "file_path": "prayer_times.py",
+        "api_details": null
+      },
+      {
+        "name": "public",
+        "file_path": "public.py",
+        "api_details": null
+      },
+      {
+        "name": "qada",
+        "file_path": "qada.py",
+        "api_details": null
+      },
+      {
+        "name": "quran",
+        "file_path": "quran.py",
+        "api_details": null
+      },
+      {
+        "name": "routine",
+        "file_path": "routine.py",
+        "api_details": null
+      },
+      {
+        "name": "security",
+        "file_path": "security.py",
+        "api_details": {
+          "blueprint": "security_bp",
+          "url_prefix": "/api/security"
+        }
+      },
+      {
+        "name": "statistics",
+        "file_path": "statistics.py",
+        "api_details": {
+          "blueprint": "statistics_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "survey",
+        "file_path": "survey.py",
+        "api_details": null
+      },
+      {
+        "name": "survey_me",
+        "file_path": "survey_me.py",
+        "api_details": null
+      },
+      {
+        "name": "sync",
+        "file_path": "sync.py",
+        "api_details": null
+      },
+      {
+        "name": "tasbih",
+        "file_path": "tasbih.py",
+        "api_details": {
+          "blueprint": "tasbih_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "telegram_bot",
+        "file_path": "telegram_bot.py",
+        "api_details": null
+      },
+      {
+        "name": "unsubscribe",
+        "file_path": "unsubscribe.py",
+        "api_details": {
+          "blueprint": "unsubscribe_bp",
+          "url_prefix": "/api"
+        }
+      },
+      {
+        "name": "user",
+        "file_path": "user.py",
+        "api_details": {
+          "blueprint": "user_bp",
+          "url_prefix": "/api"
+        }
+      }
+    ],
+    "models": [
+      {
+        "file_path": "announcement.py",
+        "classes": [
+          "Announcement"
+        ]
+      },
+      {
+        "file_path": "content.py",
+        "classes": [
+          "WeeklyTopic",
+          "SpecialDay"
+        ]
+      },
+      {
+        "file_path": "device.py",
+        "classes": [
+          "DeviceToken"
+        ]
+      },
+      {
+        "file_path": "event.py",
+        "classes": [
+          "Event",
+          "EventParameter",
+          "EventParticipant"
+        ]
+      },
+      {
+        "file_path": "event_photo.py",
+        "classes": [
+          "EventPhotoComment",
+          "EventPhotoFavorite"
+        ]
+      },
+      {
+        "file_path": "feedback.py",
+        "classes": [
+          "Feedback",
+          "BugReport"
+        ]
+      },
+      {
+        "file_path": "guest.py",
+        "classes": [
+          "GuestProfile"
+        ]
+      },
+      {
+        "file_path": "hatim.py",
+        "classes": [
+          "Hatim",
+          "HatimPart",
+          "HatimJoinRequest"
+        ]
+      },
+      {
+        "file_path": "leaderboard.py",
+        "classes": [
+          "LeaderboardEntry",
+          "LeaderboardHistory"
+        ]
+      },
+      {
+        "file_path": "lock_screen_image.py",
+        "classes": [
+          "LockScreenImage"
+        ]
+      },
+      {
+        "file_path": "newsletter.py",
+        "classes": [
+          "Newsletter",
+          "NewsletterSubscriber"
+        ]
+      },
+      {
+        "file_path": "notepad.py",
+        "classes": [
+          "UserNote"
+        ]
+      },
+      {
+        "file_path": "notification.py",
+        "classes": [
+          "Notification"
+        ]
+      },
+      {
+        "file_path": "other.py",
+        "classes": [
+          "Contact",
+          "Gallery",
+          "AdminLog"
+        ]
+      },
+      {
+        "file_path": "prayer_times.py",
+        "classes": [
+          "DiyanetPrayerTime"
+        ]
+      },
+      {
+        "file_path": "question.py",
+        "classes": [
+          "Question",
+          "QuestionComment",
+          "QuestionVote",
+          "CommentVote",
+          "Report"
+        ]
+      },
+      {
+        "file_path": "routine.py",
+        "classes": [
+          "Routine",
+          "RoutineSession",
+          "RoutineContent",
+          "RoutineParticipant"
+        ]
+      },
+      {
+        "file_path": "survey.py",
+        "classes": [
+          "Survey",
+          "SurveyResponse",
+          "SurveyDismissal"
+        ]
+      },
+      {
+        "file_path": "tasbih.py",
+        "classes": [
+          "UserTasbih",
+          "TasbihSession"
+        ]
+      },
+      {
+        "file_path": "user.py",
+        "classes": [
+          "BannedIP",
+          "BannedEmail",
+          "TemporaryCode",
+          "UserQuery",
+          "User",
+          "UserStats",
+          "UserActivityLog",
+          "UserQada",
+          "UserQadaDaily",
+          "UserPrayerDaily",
+          "Badge",
+          "UserBadge",
+          "ApiPermission",
+          "ApiRequestLog",
+          "ApiIncident",
+          "UserBook",
+          "UserSession",
+          "BlacklistedToken",
+          "QrLoginSession",
+          "PushApprovalRequest"
+        ]
+      }
+    ]
+  }
+}

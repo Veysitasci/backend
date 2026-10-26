@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="Bilgi Yönetimi ve İletişim Daire Başkanlığı " name="author"/>
+  <meta content="tr-TR" name="content-language"/>
+  <meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
+  <meta content="(c) 2016 Bilgi Yönetimi ve İletişim Daire Başkanlığı." name="copyright"/>
+  <meta content="Diyanet İşleri Başkanlığı'nın Resmi Kur'an-ı Kerim Sayfasıdır." name="description"/>
+  <meta name="keywords"/>
+  <meta content="global" name="distribution"/>
+  <meta content="mushaf@diyanet.gov.tr" name="reply-to"/>
+  <meta content="all" name="robots"/>
+  <meta content="Diyanet İşleri Başkanlığı Kur'an-ı Kerim - Kur'an-ı Kerim  - Diyanet İşleri Başkanlığı '" name="title"/>
+  <meta content="width=device-width" name="viewport"/>
+  <title>
+   Kur'an-ı Kerim  - Diyanet İşleri Başkanlığı
+  </title>
+  <link href="/Content/css/bootstrap.css" rel="stylesheet"/>
+  <link href="/Content/fonts/font-awesome.css" rel="stylesheet"/>
+  <link href="/Content/css/Site.css?v=639148013015414648" rel="stylesheet"/>
+  <script src="/scripts/jquery-1.9.1.min.js">
+  </script>
+  <script src="/scripts/bootstrap.min.js">
+  </script>
+  <script>
+   var _paq = window._paq = window._paq || [];
+  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+  _paq.push(["setDocumentTitle", document.domain + "/" + document.title]);
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="https://webanaliz.diyanet.gov.tr/";
+    _paq.push(['setTrackerUrl', u+'matomo.php']);
+    _paq.push(['setSiteId', '6']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+  })();
+  </script>
+ </head>
+ <body>
+  <section class="main-wrapper">
+   <header class="main-header" id="mainHeader">
+    <div class="container">
+     <!-- Desktop Layout: Logo ve Navbar aynı satırda -->
+     <div class="row header-main-row hidden-xs mx-3">
+      <!-- Logo Section -->
+      <div class="col-md-3 col-sm-12 logo-section">
+       <a class="logo-link" href="/" title="Anasayfa">
+        <img alt="Kur'an-ı Kerim - Diyanet İşleri Başkanlığı" class="logo-img" src="/Content/img/dib.png"/>
+        <div class="logo-text">
+         <span>
+          Diyanet İşleri Başkanlığı
+         </span>
+         <span>
+          Kur'an-ı Kerim
+         </span>
+        </div>
+       </a>
+      </div>
+      <!-- Navbar Section -->
+      <div class="col-md-9 col-sm-12 navbar-section">
+       <nav class="navbar navbar-default main-nav">
+        <div class="container-fluid">
+         <!-- Collect the nav links, forms, and other content for toggling -->
+         <div class="navbar-collapse">
+          <ul class="nav navbar-nav navbar-right">
+           <li class="active">
+            <a href="/" title="Anasayfa">
+             Anasayfa
+            </a>
+           </li>
+           <li class="">
+            <a href="/Kutuphane">
+             Kütüphane
+            </a>
+           </li>
+           <li class="">
+            <a href="/MultiMedya">
+             Dijital İçerikler
+            </a>
+           </li>
+           <li class="">
+            <a href="/Yayinlar">
+             Yayınlarımız
+            </a>
+           </li>
+          </ul>
+         </div>
+         <!-- /.navbar-collapse -->
+        </div>
+        <!-- /.container-fluid -->
+       </nav>
+      </div>
+     </div>
+     <!-- Mobile Layout: Optimized for mobile -->
+     <div class="mobile-header visible-xs">
+      <div class="mobile-header-top">
+       <!-- Logo Section Mobile -->
+       <div class="mobile-logo-section">
+        <a class="mobile-logo-link" href="/" title="Anasayfa">
+         <img alt="Kur'an-ı Kerim - Diyanet İşleri Başkanlığı" class="mobile-logo-img" src="/Content/img/dib.png"/>
+         <div class="logo-text">
+          <span>
+           Diyanet İşleri Başkanlığı
+          </span>
+          <span>
+           Kur'an-ı Kerim
+          </span>
+         </div>
+        </a>
+       </div>
+       <!-- Mobile Menu Toggle -->
+       <div class="mobile-menu-toggle">
+        <button aria-expanded="false" class="mobile-navbar-toggle" data-target="#mobile-navbar-collapse" data-toggle="collapse" type="button">
+         <span class="sr-only">
+          Menüyü Aç/Kapat
+         </span>
+         <span class="mobile-icon-bar">
+         </span>
+         <span class="mobile-icon-bar">
+         </span>
+         <span class="mobile-icon-bar">
+         </span>
+        </button>
+       </div>
+      </div>
+      <!-- Mobile Navigation -->
+      <div class="collapse mobile-navbar-collapse" id="mobile-navbar-collapse">
+       <nav class="mobile-nav">
+        <ul class="mobile-nav-list">
+         <li class="mobile-nav-item active">
+          <a class="mobile-nav-link" href="/">
+           Anasayfa
+          </a>
+         </li>
+         <li class="mobile-nav-item">
+          <a class="mobile-nav-link" href="/Kutuphane">
+           Kütüphane
+          </a>
+         </li>
+         <li class="mobile-nav-item">
+          <a class="mobile-nav-link" href="/MultiMedya">
+           Dijital İçerikler
+          </a>
+         </li>
+         <li class="mobile-nav-item">
+          <a class="mobile-nav-link" href="/Yayinlar">
+           Yayınlarımız
+          </a>
+         </li>
+        </ul>
+       </nav>
+      </div>
+     </div>
+    </div>
+   </header>
+   <section class="main-content" id="mainContent">
+    <div class="container">
+     <div class="content">
+      <div class="">
+       <!-- Slider Section - Ortada -->
+       <div class="row">
+        <div class="col-lg-12">
+         <div class="slider-container">
+          <div class="carousel slide custom-carousel" data-interval="4000" data-ride="carousel" id="my-carousel">
+           <!-- Wrapper for slides -->
+           <div class="carousel-inner" role="listbox">
+            <div class="item active">
+             <a class="slider-link" href="https://kuran.diyanet.gov.tr/mushaf_v2" target="_blank" title="Kuran diyanet yeni versiyonu">
+              <img alt="Kuran diyanet yeni versiyonu" class="img-responsive" src="/Content/img/slider/1.png"/>
+             </a>
+            </div>
+            <div class="item">
+             <a class="slider-link" href="https://www.diyanethaber.com.tr/mukabele-ne-demekti" target="_blank" title="Diyanet Mukabele">
+              <img alt="Diyanet Mukabele" class="img-responsive" src="/Content/img/slider/2.png"/>
+             </a>
+            </div>
+            <div class="item">
+             <img alt="Kuran kursu yönetmelik" class="img-responsive" src="/Content/img/slider/3.png"/>
+            </div>
+            <div class="item">
+             <a class="slider-link" href="https://www.diyanethaber.com.tr/karsta-60-hafiz-icin-icazet-toreni-duzenlendi" target="_blank" title="Karsta 60 Hafız İçin İcrazet Töreni Düzenlendi">
+              <img alt="Karsta 60 Hafız İçin İcrazet Töreni Düzenlendi" class="img-responsive" src="/Content/img/slider/5.png"/>
+             </a>
+            </div>
+            <div class="item">
+             <a class="slider-link" href="https://www.youtube.com/playlist?list=PLbxwMdSNkTauJdKskkVznM4fV3aErgPJf" target="_blank" title="Ok Takipli Mukabele">
+              <img alt="Ok Takipli Mukabele" class="img-responsive" src="/Content/img/slider/6.png"/>
+             </a>
+            </div>
+           </div>
+           <!-- Controls - Her zaman görünür -->
+           <a class="left carousel-control custom-carousel-control" data-slide="prev" href="#my-carousel" role="button">
+            <span aria-hidden="true" class="glyphicon glyphicon-chevron-left">
+            </span>
+            <span class="sr-only">
+             Previous
+            </span>
+           </a>
+           <a class="right carousel-control custom-carousel-control" data-slide="next" href="#my-carousel" role="button">
+            <span aria-hidden="true" class="glyphicon glyphicon-chevron-right">
+            </span>
+            <span class="sr-only">
+             Next
+            </span>
+           </a>
+           <!-- Indicators - Slider'ın altında -->
+           <ol class="carousel-indicators custom-carousel-indicators">
+            <li class="active" data-slide-to="0" data-target="#my-carousel">
+            </li>
+            <li data-slide-to="1" data-target="#my-carousel">
+            </li>
+            <li data-slide-to="2" data-target="#my-carousel">
+            </li>
+            <li data-slide-to="3" data-target="#my-carousel">
+            </li>
+            <li data-slide-to="4" data-target="#my-carousel">
+            </li>
+           </ol>
+          </div>
+         </div>
+        </div>
+       </div>
+       <!-- Right Menu Section - Slider'ın altında -->
+       <div class="row">
+        <div class="col-lg-12">
+         <div class="bottom-menu-section">
+          <script src="/scripts/portalHomePage.js">
+          </script>
+          <div class="slider-bottom-buttons">
+           <div class="button-container">
+            <!-- Kuran-ı Kerim Button 
+        <a href="http://kuran.diyanet.gov.tr/mushaf"  class="slider-card" title="Kur'an-ı Kerim">
+            <div class="rightmenu-card-icon-wrapper">
+                <div class="rightmenu-card-icon">
+                    <img src="~/Content/img/kuran.svg" alt="Kur'an-ı Kerim" />
+                </div>
+            </div>
+            <div class="card-content">
+                <h4>Kur'an-ı Kerim</h4>
+                <h4>(Versiyon 1)</h4>
+                <p>Kur'an-ı Kerim Oku ve Dinle</p>
+            </div>
+        </a>
+        -->
+            <!-- Eski Kuran-ı Kerim Button -->
+            <a class="slider-card" href="https://kuran.diyanet.gov.tr/mushaf" title="Kur'an-ı Kerim">
+             <div class="rightmenu-card-icon-wrapper">
+              <div class="rightmenu-card-icon">
+               <img alt="Kur'an-ı Kerim" src="/Content/img/kuran_eski.svg">
+               </img>
+              </div>
+             </div>
+             <div class="card-content">
+              <h4>
+               Kur'an-ı Kerim
+              </h4>
+              <h4>
+               (Eski Versiyon)
+              </h4>
+              <p>
+               Kur'an-ı Kerim Oku ve Dinle
+              </p>
+             </div>
+            </a>
+            <a class="slider-card" href="https://kuran.diyanet.gov.tr/mushaf_v2" title="Kur'an-ı Kerim">
+             <div class="rightmenu-card-icon-wrapper">
+              <div class="rightmenu-card-icon">
+               <img alt="Kur'an-ı Kerim" src="/Content/img/kuran_yeni.png">
+               </img>
+              </div>
+              <div class="new-badge">
+               <span>
+                YENİ
+               </span>
+              </div>
+             </div>
+             <div class="card-content">
+              <h4>
+               Kur'an-ı Kerim
+              </h4>
+              <h4>
+               (Yeni Versiyon)
+              </h4>
+              <p>
+               Yeni özellikleri deneyimleyin
+              </p>
+             </div>
+            </a>
+            <!-- Elifba Button -->
+            <a class="slider-card" href="https://kuran.diyanet.gov.tr/elifba" title="Elifba">
+             <div class="rightmenu-card-icon-wrapper">
+              <div class="rightmenu-card-icon">
+               <img alt="Elifba" src="/Content/img/vav-elif.svg">
+               </img>
+              </div>
+             </div>
+             <div class="card-content">
+              <h4>
+               Elifba
+              </h4>
+              <p>
+               Kur'an okumaya giriş ve Tecvid uygulamaları
+              </p>
+             </div>
+            </a>
+            <!-- Tefsir Button -->
+            <a class="slider-card" href="/Tefsir/" title="Tefsir">
+             <div class="rightmenu-card-icon-wrapper">
+              <div class="rightmenu-card-icon">
+               <img alt="Tefsir" src="/Content/img/tefsir.svg">
+               </img>
+              </div>
+             </div>
+             <div class="card-content">
+              <h4>
+               Tefsir
+              </h4>
+              <p>
+               Kur'an Yolu Meali ve Tefsiri
+              </p>
+             </div>
+            </a>
+            <!-- Kuran Sözlüğü Button -->
+            <a class="slider-card" href="/KuranSozlugu/" title="Kur'an Sözlüğü">
+             <div class="rightmenu-card-icon-wrapper">
+              <div class="rightmenu-card-icon">
+               <img alt="Kur'an Sözlüğü" src="/Content/img/sozluk.svg">
+               </img>
+              </div>
+             </div>
+             <div class="card-content">
+              <h4>
+               Kur'an Sözlüğü
+              </h4>
+              <p>
+               Kur'an Terimleri Sözlüğü
+              </p>
+             </div>
+            </a>
+            <a class="slider-card" href="https://www.youtube.com/playlist?list=PLbxwMdSNkTauJdKskkVznM4fV3aErgPJf" id="downloadLink" title="Uygulamayı İndir">
+             <div class="rightmenu-card-icon-wrapper">
+              <div class="rightmenu-card-icon">
+               <img alt="Ok Takip" src="/Content/img/youtube.svg"/>
+              </div>
+             </div>
+             <div class="card-content">
+              <h4>
+               Ok Takip
+              </h4>
+              <p>
+               Ok Takipli Hatim
+              </p>
+             </div>
+            </a>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+      <!-- Slider CSS - Link stilleri ve boyut düzeltmeleri -->
+      <style>
+       .slider-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.slider-link:hover {
+    text-decoration: none;
+}
+
+.slider-link img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.carousel-inner {
+    cursor: pointer;
+}
+      </style>
+      <!-- Slider JavaScript - Otomatik geçiş ve touch desteği -->
+      <script>
+       $(document).ready(function() {
+    // Slider'ı başlat
+    $('#my-carousel').carousel({
+        interval: 4000, // 4 saniye
+        pause: "hover", // Mouse üzerine gelince dur
+        wrap: true, // Sonsuz döngü
+        keyboard: true // Klavye ile kontrol
+    });
+    
+    var carousel = $('#my-carousel');
+    
+    // Klavye kontrolleri
+    $(document).on('keydown', function(e) {
+        if (e.keyCode === 37) { // Sol ok
+            carousel.carousel('prev');
+        } else if (e.keyCode === 39) { // Sağ ok
+            carousel.carousel('next');
+        }
+    });
+    
+    // Slider'ın otomatik başlamasını sağla
+    setTimeout(function() {
+        carousel.carousel('cycle');
+    }, 1000);
+});
+      </script>
+     </div>
+     <!-- Uygulamalar ve Yayınlar bölümleri footer'a taşındı -->
+    </div>
+   </section>
+   <footer class="main-footer" id="mainFooter">
+    <div class="container">
+     <div class="row">
+      <!-- Diyanet Logosu ve Açıklama -->
+      <div class="col-lg-4 col-md-4">
+       <div class="footer-logo-section">
+        <a href="https://www.diyanet.gov.tr" rel="noopener noreferrer" target="_blank">
+         <img alt="Diyanet İşleri Başkanlığı" class="footer-logo" src="/Content/img/dib.png"/>
+        </a>
+        <div class="footer-description">
+         <h4 class="footer-heading">
+          Kur'an-ı Kerim Portalı
+         </h4>
+         <p>
+          Diyanet İşleri Başkanlığı Kur'an-ı Kerim Portalında Kur'an hakkında istediğiniz bilgilere ulaşabilirsiniz.
+         </p>
+        </div>
+       </div>
+      </div>
+      <!-- Sesli ve Görüntülü Yayınlar -->
+      <div class="col-lg-4 col-md-4">
+       <h4 class="footer-heading">
+        Sesli ve Görüntülü Yayınlar
+       </h4>
+       <ul class="footer-broadcasts-list">
+        <li class="footer-broadcast-item">
+         <a class="footer-broadcast-link" href="https://diyanet.tv/" target="_blank">
+          <img alt="Diyanet TV" class="footer-broadcast-icon" src="/Content/img/diyanet_tv_logo.png"/>
+          <span>
+           Diyanet TV
+          </span>
+         </a>
+        </li>
+        <li class="footer-broadcast-item">
+         <a class="footer-broadcast-link" href="https://www.diyanethaber.com.tr/" target="_blank">
+          <img alt="Diyanet Haber" class="footer-broadcast-icon" src="/Content/img/diyanet_haber_logo.png"/>
+          <span>
+           Diyanet Haber
+          </span>
+         </a>
+        </li>
+        <li class="footer-broadcast-item">
+         <a class="footer-broadcast-link" href="https://diyanetradyo.com/" target="_blank">
+          <img alt="Diyanet Radyo" class="footer-broadcast-icon" src="/Content/img/diyanet_radyo_logo.png"/>
+          <span>
+           Diyanet Radyo
+          </span>
+         </a>
+        </li>
+        <li class="footer-broadcast-item">
+         <a class="footer-broadcast-link" href="https://diyanetkuranradyo.com/" target="_blank">
+          <img alt="Diyanet Kur'an Radyo" class="footer-broadcast-icon" src="/Content/img/diyanet_kuran_radyo_logo.png"/>
+          <span>
+           Diyanet Kur'an Radyo
+          </span>
+         </a>
+        </li>
+        <li class="footer-broadcast-item">
+         <a class="footer-broadcast-link" href="https://dijital.diyanet.gov.tr/" target="_blank">
+          <img alt="Diyanet Yayınları" class="footer-broadcast-icon" src="/Content/img/diyanet_dijital_logo.png"/>
+          <span>
+           Diyanet Dijital
+          </span>
+         </a>
+        </li>
+       </ul>
+      </div>
+      <!-- Kur'an-ı Kerim Uygulamalarımız -->
+      <div class="col-lg-4 col-md-4">
+       <h4 class="footer-heading">
+        Mobil ve Masaüstü Uygulamalarımız
+       </h4>
+       <ul class="footer-apps-list">
+        <li class="footer-app-item">
+         <a class="footer-app-link" href="https://apps.apple.com/tr/app/e-diyanet/id6745179920?l=tr" target="_blank">
+          <img alt="iOS" class="footer-app-icon" src="/Content/img/ios.svg"/>
+          <span>
+           iOS Uygulaması
+          </span>
+         </a>
+        </li>
+        <li class="footer-app-item">
+         <a class="footer-app-link" href="https://play.google.com/store/apps/details?id=tr.gov.diyanet.mobileapp.dib&amp;hl=tr" target="_blank">
+          <img alt="Android" class="footer-app-icon" src="/Content/img/android.svg"/>
+          <span>
+           Android Uygulaması
+          </span>
+         </a>
+        </li>
+        <li class="footer-app-item">
+         <a class="footer-app-link" href="https://webdosya.diyanet.gov.tr/kuran/kuranikerim/download/Diyanet_Kurani_Kerim_3.0.exe" target="_blank">
+          <img alt="Windows" class="footer-app-icon" src="/Content/img/windows.svg"/>
+          <span>
+           Windows Uygulaması
+          </span>
+         </a>
+        </li>
+       </ul>
+      </div>
+     </div>
+    </div>
+   </footer>
+  </section>
+  <!-- Global site tag (gtag.js) - Google Analytics -->
+  <script async="" src="https://www.googletagmanager.com/gtag/js?id=UA-3381057-2">
+  </script>
+  <script>
+   window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'UA-3381057-2');
+  </script>
+  <noscript>
+   <p>
+    <img alt="" referrerpolicy="no-referrer-when-downgrade" src="https://webanaliz.diyanet.gov.tr/matomo.php?idsite=6&amp;rec=1" style="border:0;"/>
+   </p>
+  </noscript>
+ </body>
+</html>
