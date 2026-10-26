@@ -559,6 +559,44 @@ def health_check():
             "message": "Database connection failed"
         }), 503
 
+@public_bp.route("/api/system/keep-alive", methods=["GET", "POST"])
+@limiter.exempt
+def system_keep_alive():
+    """
+    Güvenli Supabase & Backend Keep-Alive Endpoint'i
+    GitHub Actions tarafından 4-5 günde bir çağrılır.
+    Veritabanında sorgu çalıştırarak Supabase projesinin uykuya (inactivity pause) geçmesini engeller.
+    """
+    import hmac
+    
+    expected_secret = os.getenv("KEEP_ALIVE_SECRET")
+    provided_key = request.headers.get("X-Keep-Alive-Key")
+    
+    if not provided_key:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            provided_key = auth_header.replace("Bearer ", "").strip()
+            
+    if not expected_secret or not provided_key or not hmac.compare_digest(str(provided_key), str(expected_secret)):
+        logger.warning(f"🚫 [KEEP-ALIVE] Yetkisiz keep-alive isteği reddedildi - IP: {request.remote_addr}")
+        return jsonify({"error": "Unauthorized", "message": "Geçersiz veya eksik keep-alive anahtarı"}), 401
+
+    try:
+        from sqlalchemy import text
+        db.session.execute(text("SELECT 1"))
+        logger.info(f"⚡ [KEEP-ALIVE] Başarılı keep-alive DB ping - IP: {request.remote_addr}")
+        return jsonify({
+            "status": "alive",
+            "message": "Database and backend are active",
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }), 200
+    except Exception as e:
+        logger.error(f"❌ [KEEP-ALIVE] Database ping hatası: {e}")
+        return jsonify({
+            "status": "error",
+            "message": f"Database ping failed: {str(e)}"
+        }), 500
+
 @public_bp.route("/api/statistics", methods=["GET"])
 def get_statistics():
     """Public istatistikleri getir (kullanıcı sayısı, etkinlik sayısı vb.)"""

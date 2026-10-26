@@ -243,7 +243,7 @@ def create_app():
         g.request_start_time = time.time()
         
         # Health check icin hizli gecis
-        if request.path in ['/health', '/api/health']:
+        if request.path in ['/health', '/api/health', '/api/system/keep-alive']:
             return None
         
         # Concurrent request limiti kontrolu
@@ -266,7 +266,7 @@ def create_app():
         import time
         
         # Health check'ler tracker'da degil
-        if request.path not in ['/health', '/api/health']:
+        if request.path not in ['/health', '/api/health', '/api/system/keep-alive']:
             request_tracker.release()
         
         # Response suresi header'i ekle (debug/monitoring icin)
@@ -482,6 +482,7 @@ def create_app():
     PUBLIC_ENDPOINTS = [
         '/health', 
         '/api/health', 
+        '/api/system/keep-alive',
         '/api', 
         '/api/fikir',
         '/',                         # Portal Root / Server Dashboard

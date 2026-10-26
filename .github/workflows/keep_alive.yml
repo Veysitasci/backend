@@ -1,0 +1,51 @@
+name: Keep Alive Supabase & Backend
+
+on:
+  schedule:
+    # Her 4 günde bir gece 04:00 UTC (Türkiye Saati: 07:00) çalışır
+    # (Supabase 7 günde uykuya geçtiği için 4 gün güvenli aralıktır)
+    - cron: '0 4 */4 * *'
+  workflow_dispatch: # GitHub Actions arayüzünden manuel tetiklemek için
+
+jobs:
+  keep_alive_ping:
+    name: Ping Keep-Alive Endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Send Keep-Alive Ping
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          KEEP_ALIVE_SECRET: ${{ secrets.KEEP_ALIVE_SECRET }}
+        run: |
+          if [ -z "$BACKEND_URL" ] || [ -z "$KEEP_ALIVE_SECRET" ]; then
+            echo "❌ HATA: 'BACKEND_URL' veya 'KEEP_ALIVE_SECRET' GitHub Secrets içinde tanımlanmamış!"
+            echo "Lütfen GitHub Repository -> Settings -> Secrets and variables -> Actions bölümünden ekleyin."
+            exit 1
+          fi
+
+          # URL sonundaki eğik çizgiyi temizle
+          TARGET_URL="${BACKEND_URL%/}/api/system/keep-alive"
+
+          echo "🚀 Keep-alive isteği gönderiliyor: $TARGET_URL"
+
+          RESPONSE=$(curl -s -S -X GET "$TARGET_URL" \
+            -H "X-Keep-Alive-Key: $KEEP_ALIVE_SECRET" \
+            -H "User-Agent: GitHubActions-KeepAlive/1.0" \
+            -w "\nHTTP_STATUS:%{http_code}")
+
+          HTTP_BODY=$(echo "$RESPONSE" | sed -e '$d')
+          HTTP_STATUS=$(echo "$RESPONSE" | tail -n 1 | cut -d':' -f2)
+
+          echo "----------------------------------------"
+          echo "HTTP Durum Kodu: $HTTP_STATUS"
+          echo "Sunucu Yanıtı  : $HTTP_BODY"
+          echo "----------------------------------------"
+
+          if [ "$HTTP_STATUS" -eq 200 ]; then
+            echo "✅ BAŞARILI: Backend ve Supabase veritabanı aktif tutuldu!"
+          else
+            echo "❌ BAŞARISIZ: İstek $HTTP_STATUS kodu ile reddedildi."
+            exit 1
+          fi
