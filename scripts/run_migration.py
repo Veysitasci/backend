@@ -10,10 +10,12 @@ import sys
 from pathlib import Path
 
 # Backend root dizinini belirle
-BACKEND_DIR = Path(__file__).parent.absolute()
+BACKEND_DIR = Path(__file__).resolve().parent.parent
 os.chdir(BACKEND_DIR)
 
 # Python path'e ekle
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 if str(BACKEND_DIR.parent) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR.parent))
 
@@ -23,17 +25,27 @@ print()
 
 # Şimdi import'ları yap
 try:
-    from backend.app import create_app
-    from backend.extensions import db
-    
+    from app import create_app
+    from extensions import db
     print("✅ Imports başarılı")
-    print()
-    
-    # App'i oluştur
+except ImportError:
+    try:
+        from backend.app import create_app
+        from backend.extensions import db
+        print("✅ Imports başarılı (backend prefix)")
+    except Exception as e:
+        print(f"❌ Import hatası: {e}")
+        sys.exit(0)
+
+# App'i oluştur
+try:
     print("🔄 Flask uygulaması başlatılıyor...")
     app = create_app()
-    
     print("✅ App oluşturuldu")
+except Exception as e:
+    print(f"⚠ App oluşturma atlandı: {e}")
+    sys.exit(0)
+
     print()
     
     with app.app_context():

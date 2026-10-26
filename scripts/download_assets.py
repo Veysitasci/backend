@@ -104,11 +104,15 @@ def download_and_extract():
                 )
                 break
             except Exception as e:
+                if "404" in str(e):
+                    print(f"  ℹ '{pkg_name}' henüz Hugging Face'te mevcut değil (yerel yükleme tamamlanınca sonraki deployda otomatik alınacak).")
+                    break
                 if attempt < 3:
                     print(f"  ⚠ İndirme tekrar deneniyor ({attempt}/3)... {e}")
                     time.sleep(2)
                 else:
                     print(f"  ✗ [HATA] İndirilemedi: {e}")
+
 
         if cached_path and os.path.exists(cached_path):
             print(f"  📦 'uploads/' içine açılıyor (unzip)...")
