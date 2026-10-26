@@ -90,6 +90,13 @@ setup_environment() {
 # 2. Bağımlılıkların Kurulumu
 install_dependencies() {
     echo -e "\n${BOLD}${BLUE}📚 [2/6] Python Bağımlılıkları Kontrol Ediliyor...${NC}"
+
+    # Paketler zaten kuruluysa veya Render/Build aşaması geçmişse tekrar bekleme yapma
+    if "$PYTHON_BIN" -c "import flask, gunicorn, huggingface_hub" 2>/dev/null; then
+        print_status "ok" "Python paketleri zaten kurulu, hızlı başlatmaya geçiliyor."
+        return 0
+    fi
+
     $PIP_BIN install --upgrade pip -q 2>/dev/null || true
 
     if [ -f "$BACKEND_DIR/requirements.txt" ]; then
@@ -97,10 +104,10 @@ install_dependencies() {
         $PIP_BIN install -r "$BACKEND_DIR/requirements.txt" -q
     fi
 
-    # Hugging Face ve Gunicorn hazır olsun
     $PIP_BIN install huggingface_hub gunicorn -q
     print_status "ok" "Tüm Python bağımlılıkları ve Hugging Face araçları hazır."
 }
+
 
 # 3. .env ve Yapılandırma Dosyaları
 setup_env_config() {
