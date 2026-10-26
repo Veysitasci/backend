@@ -482,7 +482,6 @@ def create_app():
     PUBLIC_ENDPOINTS = [
         '/health', 
         '/api/health', 
-        '/api/system/keep-alive',
         '/api', 
         '/api/fikir',
         '/',                         # Portal Root / Server Dashboard
@@ -583,6 +582,21 @@ def create_app():
                 'message': message,
                 'status': 403
             }), 403
+
+        # ✅ Keep-Alive Secret kontrolü (GitHub Actions Cron - Güvenlik Duvarı Kapsamında)
+        import hmac
+        _keep_alive_secret = os.getenv('KEEP_ALIVE_SECRET', '')
+        _keep_alive_key = request.headers.get('X-Keep-Alive-Key')
+        if not _keep_alive_key and auth_header.startswith('Bearer '):
+            _keep_alive_key = auth_header.replace('Bearer ', '').strip()
+
+        if request.path == '/api/system/keep-alive':
+            if _keep_alive_secret and _keep_alive_key and hmac.compare_digest(str(_keep_alive_key), str(_keep_alive_secret)):
+                logger.info(f'✅ [SECURITY] Keep-alive secret allowed - IP: {request.remote_addr}')
+                return None
+            else:
+                logger.warning(f'🚫 [SECURITY] Unauthorized keep-alive request blocked - IP: {request.remote_addr}')
+                return get_forbidden_response(request.path, 'Geçersiz veya yetkisiz keep-alive anahtarı')
 
         # API Key ve Master Token kontrolü (Developer API ve Master bypass)
         # Client header kontrolünden önce yapılır (Harici API istekleri için)

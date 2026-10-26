@@ -32,6 +32,7 @@ jobs:
 
           RESPONSE=$(curl -s -S -X GET "$TARGET_URL" \
             -H "X-Keep-Alive-Key: $KEEP_ALIVE_SECRET" \
+            -H "X-App-Client: FIKIR-Keep-Alive" \
             -H "User-Agent: GitHubActions-KeepAlive/1.0" \
             -w "\nHTTP_STATUS:%{http_code}")
 
