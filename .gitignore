@@ -68,6 +68,8 @@ Thumbs.db
 *.tgz
 *.rar
 *.7z
+hf_packages/
+
 
 # Uploads & Media / Data Assets (2.9 GB kept locally, ignored from git)
 uploads/*
