@@ -41,3 +41,38 @@ proc_name = "fikir-backend"
 
 # Worker tmp dizini — Linux'ta RAM'den çalışır, disk I/O azaltır
 worker_tmp_dir = "/dev/shm" if os.path.exists("/dev/shm") else None
+
+# ==================== TELEGRAM BOT LIFECYCLE HOOKS ====================
+import subprocess
+
+_bot_process = None
+
+def on_starting(server):
+    """Gunicorn master süreci ayağa kalktığında Telegram botunu otomatik başlat"""
+    global _bot_process
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    bot_script = os.path.join(BASE_DIR, "scripts", "quran_telegram_bot.py")
+
+    if token and os.path.exists(bot_script):
+        server.log.info("🤖 [TELEGRAM BOT] quran_telegram_bot.py arka planda başlatılıyor...")
+        try:
+            env = os.environ.copy()
+            env["PYTHONPATH"] = BASE_DIR + (":" + env.get("PYTHONPATH", "") if env.get("PYTHONPATH") else "")
+            _bot_process = subprocess.Popen([sys.executable, bot_script], env=env)
+            server.log.info(f"✓ [TELEGRAM BOT] Başarıyla başlatıldı (PID: {_bot_process.pid})")
+        except Exception as e:
+            server.log.warning(f"⚠ [TELEGRAM BOT] Başlatılamadı: {e}")
+    else:
+        if not token:
+            server.log.info("ℹ [TELEGRAM BOT] TELEGRAM_BOT_TOKEN tanımlı değil, bot başlatılmadı.")
+
+def on_exit(server):
+    """Gunicorn kapandığında bot sürecini de kapat"""
+    global _bot_process
+    if _bot_process:
+        try:
+            _bot_process.terminate()
+            _bot_process.wait(timeout=5)
+        except Exception:
+            pass
+
