@@ -92,7 +92,7 @@ install_dependencies() {
     echo -e "\n${BOLD}${BLUE}📚 [2/6] Python Bağımlılıkları Kontrol Ediliyor...${NC}"
 
     # Paketler zaten kuruluysa veya Render/Build aşaması geçmişse tekrar bekleme yapma
-    if "$PYTHON_BIN" -c "import flask, gunicorn, huggingface_hub" 2>/dev/null; then
+    if "$PYTHON_BIN" -c "import flask, gunicorn, huggingface_hub, sqlalchemy" 2>/dev/null; then
         print_status "ok" "Python paketleri zaten kurulu, hızlı başlatmaya geçiliyor."
         return 0
     fi
@@ -104,7 +104,7 @@ install_dependencies() {
         $PIP_BIN install -r "$BACKEND_DIR/requirements.txt" -q
     fi
 
-    $PIP_BIN install huggingface_hub gunicorn -q
+    $PIP_BIN install huggingface_hub gunicorn "psycopg[binary]" -q 2>/dev/null || true
     print_status "ok" "Tüm Python bağımlılıkları ve Hugging Face araçları hazır."
 }
 
@@ -141,8 +141,18 @@ setup_env_config() {
 # 4. Hugging Face'ten Uploads Verilerini İndirme & Eşitleme
 sync_huggingface_assets() {
     echo -e "\n${BOLD}${BLUE}☁️ [4/6] Hugging Face Varlıkları Kontrol Ediliyor...${NC}"
+    
+    # Ön kontrol: Ana uploads klasör ve dosyaları zaten mevcutsa indirme adımını tamamen atla
+    if [ -f "$BACKEND_DIR/uploads/sehirler_ilceler_kod.json" ] && \
+       [ -d "$BACKEND_DIR/uploads/hadith_data" ] && \
+       [ -d "$BACKEND_DIR/uploads/quran_data" ] && \
+       [ -d "$BACKEND_DIR/uploads/tefsir" ]; then
+        print_status "ok" "Hugging Face uploads dosyaları zaten mevcut ve eksiksiz, indirme adımı atlandı."
+        return 0
+    fi
+
     if [ -f "$BACKEND_DIR/scripts/download_assets.py" ]; then
-        $PYTHON_BIN "$BACKEND_DIR/scripts/download_assets.py" "$@"
+        $PYTHON_BIN "$BACKEND_DIR/scripts/download_assets.py" "$@" || true
     else
         print_status "warn" "scripts/download_assets.py bulunamadı, atlandı."
     fi

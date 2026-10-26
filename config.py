@@ -45,18 +45,31 @@ class Config:
     USE_SQLITE = clean_env_value(os.getenv('USE_SQLITE', 'true'), 'true').lower() == 'true'
     
     if DATABASE_URL and not USE_SQLITE:
-        # PostgreSQL (opsiyonel - USE_SQLITE=false olmali)
-        # SQLAlchemy 2.0 için psycopg2 driver'ını açıkça belirt
-        if DATABASE_URL.startswith('postgres://'):
-            DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql+psycopg2://', 1)
-        elif DATABASE_URL.startswith('postgresql://') and '+psycopg2' not in DATABASE_URL:
-            DATABASE_URL = DATABASE_URL.replace('postgresql://', 'postgresql+psycopg2://', 1)
-        
-        # SSL mode için URL'yi parse et ve sslmode parametresi ekle
-        # Eğer URL'de sslmode yoksa 'require' olarak ekle
-        if 'sslmode=' not in DATABASE_URL:
-            separator = '&' if '?' in DATABASE_URL else '?'
-            DATABASE_URL = f"{DATABASE_URL}{separator}sslmode=require"
+        # PostgreSQL sürücü tespiti (psycopg2 veya modern psycopg3)
+        driver = '+psycopg2'
+        try:
+            import psycopg2  # noqa: F401
+        except ImportError:
+            try:
+                import psycopg  # noqa: F401
+                driver = '+psycopg'
+            except ImportError:
+                # PostgreSQL sürücüsü bulunamazsa çökmek yerine SQLite'a düş
+                import logging
+                logging.warning("⚠️ PostgreSQL sürücüsü (psycopg2/psycopg) bulunamadı, yerel SQLite veritabanına geçiliyor.")
+                USE_SQLITE = True
+                driver = ''
+
+        if not USE_SQLITE:
+            if DATABASE_URL.startswith('postgres://'):
+                DATABASE_URL = DATABASE_URL.replace('postgres://', f'postgresql{driver}://', 1)
+            elif DATABASE_URL.startswith('postgresql://') and '+psycopg' not in DATABASE_URL:
+                DATABASE_URL = DATABASE_URL.replace('postgresql://', f'postgresql{driver}://', 1)
+
+            # SSL mode için URL'yi parse et ve sslmode parametresi ekle
+            if 'sslmode=' not in DATABASE_URL:
+                separator = '&' if '?' in DATABASE_URL else '?'
+                DATABASE_URL = f"{DATABASE_URL}{separator}sslmode=require"
         
         connect_args = {
             'connect_timeout': 10,
