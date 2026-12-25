@@ -230,8 +230,32 @@ _json_cache = {}
 _CACHE_MAX_SIZE = 30  # Max number of files in cache
 
 
+def _get_hadith_zip():
+    """Local hadith_data klasörü yoksa Hugging Face hadith_data.zip okuyucusunu döner."""
+    data_dir = _get_data_dir()
+    if os.path.isdir(data_dir):
+        return None
+    try:
+        from backend.services.hf_archive_store import get_archive
+    except ImportError:
+        from services.hf_archive_store import get_archive
+    return get_archive('hadith_data.zip')
+
+
+def _list_lang_collections(lang):
+    """Belirli bir dildeki koleksiyon ID listesini (local veya HF zip) döner. Yoksa None."""
+    data_dir = _get_data_dir()
+    lang_path = os.path.join(data_dir, lang)
+    if os.path.isdir(lang_path):
+        return [f[:-5] for f in sorted(os.listdir(lang_path)) if f.endswith('.json')]
+    zf = _get_hadith_zip()
+    if zf and zf.dir_exists(f'hadith_data/{lang}'):
+        return [f[:-5] for f, _ in zf.list_files(f'hadith_data/{lang}', '.json')]
+    return None
+
+
 def _load_json(lang, collection):
-    """JSON dosyasını oku ve cache'le."""
+    """JSON dosyasını oku ve cache'le (local disk veya HF hadith_data.zip)."""
     cache_key = f"{lang}/{collection}"
 
     if cache_key in _json_cache:
@@ -239,24 +263,30 @@ def _load_json(lang, collection):
 
     data_dir = _get_data_dir()
     filepath = os.path.join(data_dir, lang, f"{collection}.json")
+    data = None
 
-    if not os.path.exists(filepath):
+    if os.path.exists(filepath):
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except Exception as e:
+            logger.error(f"[HADITH] JSON load error: {filepath} - {e}")
+            return None
+    else:
+        zf = _get_hadith_zip()
+        if zf:
+            data = zf.read_json(f"hadith_data/{lang}/{collection}.json")
+
+    if data is None:
         return None
 
-    try:
-        with open(filepath, 'r', encoding='utf-8') as f:
-            data = json.load(f)
+    # Evict oldest if cache is full
+    if len(_json_cache) >= _CACHE_MAX_SIZE:
+        oldest = next(iter(_json_cache))
+        del _json_cache[oldest]
 
-        # Evict oldest if cache is full
-        if len(_json_cache) >= _CACHE_MAX_SIZE:
-            oldest = next(iter(_json_cache))
-            del _json_cache[oldest]
-
-        _json_cache[cache_key] = data
-        return data
-    except Exception as e:
-        logger.error(f"[HADITH] JSON load error: {filepath} - {e}")
-        return None
+    _json_cache[cache_key] = data
+    return data
 
 
 def _extract_data(data):
@@ -373,37 +403,48 @@ def get_languages(user):
     """Kullanılabilir dilleri döner."""
     try:
         data_dir = _get_data_dir()
-
-        if not os.path.exists(data_dir):
-            return jsonify({'error': 'Hadith verisi bulunamadı'}), 404
-
         languages = []
-        for lang_code in sorted(os.listdir(data_dir)):
-            lang_path = os.path.join(data_dir, lang_code)
-            if not os.path.isdir(lang_path):
-                continue
 
-            json_files = [f for f in os.listdir(lang_path) if f.endswith('.json')]
+        if os.path.isdir(data_dir):
+            for lang_code in sorted(os.listdir(data_dir)):
+                lang_path = os.path.join(data_dir, lang_code)
+                if not os.path.isdir(lang_path):
+                    continue
 
-            if not json_files:
-                continue
+                json_files = [f for f in os.listdir(lang_path) if f.endswith('.json')]
+                if not json_files:
+                    continue
 
-            # Hızlı hadis tahmini: dosya boyutlarından hesapla (her ~200 byte = 1 hadis)
-            # Tam sayı için koleksiyon detayına girildiğinde hesaplanır
-            total_size = 0
-            for jf in json_files:
-                try:
-                    total_size += os.path.getsize(os.path.join(lang_path, jf))
-                except OSError:
-                    pass
-            estimated_hadiths = max(total_size // 200, len(json_files))
+                total_size = 0
+                for jf in json_files:
+                    try:
+                        total_size += os.path.getsize(os.path.join(lang_path, jf))
+                    except OSError:
+                        pass
+                estimated_hadiths = max(total_size // 200, len(json_files))
 
-            languages.append({
-                'code': lang_code,
-                'name': LANGUAGE_NAMES.get(lang_code, lang_code),
-                'collectionsCount': len(json_files),
-                'totalHadiths': estimated_hadiths,
-            })
+                languages.append({
+                    'code': lang_code,
+                    'name': LANGUAGE_NAMES.get(lang_code, lang_code),
+                    'collectionsCount': len(json_files),
+                    'totalHadiths': estimated_hadiths,
+                })
+        else:
+            zf = _get_hadith_zip()
+            if not zf:
+                return jsonify({'error': 'Hadith verisi bulunamadı'}), 404
+            for lang_code in zf.list_dirs('hadith_data'):
+                files = zf.list_files(f'hadith_data/{lang_code}', '.json')
+                if not files:
+                    continue
+                total_size = sum(sz for _, sz in files)
+                estimated_hadiths = max(total_size // 200, len(files))
+                languages.append({
+                    'code': lang_code,
+                    'name': LANGUAGE_NAMES.get(lang_code, lang_code),
+                    'collectionsCount': len(files),
+                    'totalHadiths': estimated_hadiths,
+                })
 
         # Türkçe ve İngilizce'yi üste çıkar, sonra ada göre sırala
         priority = {'tr': 0, 'en': 1, 'ar': 2}
@@ -424,18 +465,12 @@ def get_languages(user):
 def get_collections(user, lang):
     """Bir dildeki hadis koleksiyonlarını döner."""
     try:
-        data_dir = _get_data_dir()
-        lang_path = os.path.join(data_dir, lang)
-
-        if not os.path.exists(lang_path):
+        col_ids = _list_lang_collections(lang)
+        if col_ids is None:
             return jsonify({'error': f'{lang} dili bulunamadı'}), 404
 
         collections = []
-        for filename in os.listdir(lang_path):
-            if not filename.endswith('.json'):
-                continue
-
-            col_id = filename.replace('.json', '')
+        for col_id in col_ids:
             data = _load_json(lang, col_id)
 
             if not data:
@@ -598,16 +633,14 @@ def get_random_hadiths(user):
         count      = min(request.args.get('count', 1, type=int), 10)
         count      = max(count, 1)
 
-        data_dir  = _get_data_dir()
-        lang_path = os.path.join(data_dir, lang)
-
-        if not os.path.exists(lang_path):
+        available_cols = _list_lang_collections(lang)
+        if available_cols is None:
             return jsonify({'error': f'{lang} dili bulunamadı'}), 404
 
         if collection:
             collections_to_use = [collection]
         else:
-            collections_to_use = [f.replace('.json', '') for f in os.listdir(lang_path) if f.endswith('.json')]
+            collections_to_use = available_cols
 
         pool = []
         for col in collections_to_use:
@@ -708,18 +741,15 @@ def search_hadiths(user):
         per_page = min(per_page, 50)
         page = max(page, 1)
 
-        data_dir = _get_data_dir()
-        lang_path = os.path.join(data_dir, lang)
-
-        if not os.path.exists(lang_path):
+        available_cols = _list_lang_collections(lang)
+        if available_cols is None:
             return jsonify({'error': f'{lang} dili bulunamadı'}), 404
 
         # Hangi koleksiyonlarda aranacak
         if collection:
             collections_to_search = [collection]
         else:
-            collections_to_search = [f.replace('.json', '') for f in os.listdir(lang_path)
-                                     if f.endswith('.json')]
+            collections_to_search = available_cols
 
         results = []
         for col in collections_to_search:

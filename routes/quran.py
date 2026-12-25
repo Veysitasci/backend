@@ -596,17 +596,27 @@ def _get_local_tafsir_modular(surah, ayah, source='all'):
         filepath = os.path.join(base_dir, 'uploads', 'tefsir', lang, folder, 'text', f"{surah}.json")
         
         try:
+            data = None
             if os.path.exists(filepath):
                 with open(filepath, 'r', encoding='utf-8') as f:
                     data = json.load(f)
-                    ayahs = data.get('ayahs', [])
-                    for item in ayahs:
-                        if int(item.get('ayah')) == int(ayah):
-                            result[key] = {
-                                'name': info['name'],
-                                'text': item.get('text', '')
-                            }
-                            break
+            else:
+                try:
+                    from backend.services.hf_archive_store import get_archive
+                except ImportError:
+                    from services.hf_archive_store import get_archive
+                zf = get_archive('tefsir_data.zip')
+                if zf:
+                    data = zf.read_json(f"tefsir/{lang}/{folder}/text/{surah}.json")
+            if data:
+                ayahs = data.get('ayahs', [])
+                for item in ayahs:
+                    if int(item.get('ayah')) == int(ayah):
+                        result[key] = {
+                            'name': info['name'],
+                            'text': item.get('text', '')
+                        }
+                        break
         except Exception as e:
             print(f"[ERROR] Modular tefsir okuma hatası ({key}, surah {surah}, ayah {ayah}): {e}")
             
@@ -977,8 +987,44 @@ def _build_translations_catalog():
     data_dir = _get_quran_data_dir()
     
     if not os.path.isdir(data_dir):
-        logger.warning(f"[TRANSLATIONS] quran_data dir not found: {data_dir}")
-        return {'total': 0, 'translations': []}
+        if _translations_catalog_cache and _translations_catalog_cache.get('total', 0) > 0:
+            return _translations_catalog_cache
+        try:
+            from backend.services.hf_archive_store import get_archive
+        except ImportError:
+            from services.hf_archive_store import get_archive
+        zf = get_archive('quran_data.zip')
+        if not zf:
+            logger.warning(f"[TRANSLATIONS] quran_data dir not found and HF zip unavailable: {data_dir}")
+            return {'total': 0, 'translations': []}
+        translations = []
+        for lang_code in zf.list_dirs('quran_data'):
+            lang_meta = _LANGUAGE_META.get(lang_code, {'name': lang_code.upper(), 'direction': 'ltr'})
+            for translator_name in zf.list_dirs(f'quran_data/{lang_code}'):
+                if translator_name == 'transliteration':
+                    continue
+                text_prefix = f'quran_data/{lang_code}/{translator_name}/text'
+                surah_files = zf.list_files(text_prefix, '.json')
+                if not surah_files:
+                    continue
+                total_size = sum(sz for _, sz in surah_files)
+                meta = zf.read_json(f'quran_data/{lang_code}/{translator_name}/surahs_metadata.json')
+                verse_count = sum(s.get('numberOfAyahs', 0) for s in meta) if isinstance(meta, list) else 6236
+                translations.append({
+                    'key': f"{lang_code}-{translator_name}",
+                    'name': translator_name.replace('-', ' ').replace('_', ' ').title(),
+                    'language': lang_code,
+                    'language_name': lang_meta['name'],
+                    'direction': lang_meta['direction'],
+                    'verse_count': verse_count,
+                    'size_bytes': total_size,
+                    'surah_count': len(surah_files),
+                })
+        catalog = {'total': len(translations), 'translations': translations}
+        if translations:
+            _translations_catalog_cache = catalog
+            logger.info(f"✅ [TRANSLATIONS] Catalog built from HF zip: {len(translations)} translations")
+        return catalog
     
     # Cache kontrolü - klasör değişmediyse cache'den dön
     try:
@@ -1141,30 +1187,49 @@ def download_translation_pack(user, translator_key):
         
         data_dir = _get_quran_data_dir()
         text_dir = os.path.join(data_dir, lang_code, translator_name, 'text')
-        
-        if not os.path.isdir(text_dir):
-            logger.warning(f"[TRANSLATIONS] Pack not found: {translator_key} -> {text_dir}")
-            return jsonify({
-                'success': False,
-                'message': f'Çeviri paketi bulunamadı: {translator_key}'
-            }), 404
-        
-        # Tüm sure dosyalarını birleştir
         surahs = {}
         verse_count = 0
-        
-        for filename in sorted(os.listdir(text_dir), key=lambda x: int(x.replace('.json', '')) if x.replace('.json', '').isdigit() else 0):
-            if not filename.endswith('.json'):
-                continue
-            
-            surah_num = filename.replace('.json', '')
-            filepath = os.path.join(text_dir, filename)
-            
+
+        if os.path.isdir(text_dir):
+            for filename in sorted(os.listdir(text_dir), key=lambda x: int(x.replace('.json', '')) if x.replace('.json', '').isdigit() else 0):
+                if not filename.endswith('.json'):
+                    continue
+                surah_num = filename.replace('.json', '')
+                filepath = os.path.join(text_dir, filename)
+                try:
+                    with open(filepath, 'r', encoding='utf-8') as f:
+                        surah_data = json.load(f)
+                    ayahs = surah_data.get('ayahs', [])
+                    surahs[surah_num] = [
+                        {
+                            'verse': a.get('numberInSurah', a.get('number', i + 1)),
+                            'text': a.get('text', '')
+                        }
+                        for i, a in enumerate(ayahs)
+                    ]
+                    verse_count += len(ayahs)
+                except Exception as e:
+                    logger.warning(f"[TRANSLATIONS] Error reading {filepath}: {e}")
+                    continue
+        else:
             try:
-                with open(filepath, 'r', encoding='utf-8') as f:
-                    surah_data = json.load(f)
-                
-                # Ayetleri çıkar
+                from backend.services.hf_archive_store import get_archive
+            except ImportError:
+                from services.hf_archive_store import get_archive
+            zf = get_archive('quran_data.zip')
+            text_prefix = f'quran_data/{lang_code}/{translator_name}/text'
+            zip_files = zf.list_files(text_prefix, '.json') if zf else []
+            if not zip_files:
+                logger.warning(f"[TRANSLATIONS] Pack not found: {translator_key}")
+                return jsonify({
+                    'success': False,
+                    'message': f'Çeviri paketi bulunamadı: {translator_key}'
+                }), 404
+            for filename, _ in sorted(zip_files, key=lambda x: int(x[0].replace('.json', '')) if x[0].replace('.json', '').isdigit() else 0):
+                surah_num = filename.replace('.json', '')
+                surah_data = zf.read_json(f'{text_prefix}/{filename}')
+                if not isinstance(surah_data, dict):
+                    continue
                 ayahs = surah_data.get('ayahs', [])
                 surahs[surah_num] = [
                     {
@@ -1174,9 +1239,6 @@ def download_translation_pack(user, translator_key):
                     for i, a in enumerate(ayahs)
                 ]
                 verse_count += len(ayahs)
-            except Exception as e:
-                logger.warning(f"[TRANSLATIONS] Error reading {filepath}: {e}")
-                continue
         
         if not surahs:
             return jsonify({

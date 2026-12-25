@@ -29,34 +29,55 @@ class QuranDataService:
         self._surah_cache: Dict[str, Any] = {}  # key: "lang/edition/surah_no"
         self._metadata_cache: Dict[str, Any] = {}  # key: "lang/edition"
 
+    def _get_zip(self):
+        """Return zero-extraction ZipArchiveReader for quran_data.zip when local dir is absent."""
+        if os.path.isdir(self.data_dir):
+            return None
+        try:
+            from backend.services.hf_archive_store import get_archive
+        except ImportError:
+            from services.hf_archive_store import get_archive
+        return get_archive('quran_data.zip')
+
     # ──────────────────────────────────────────────
     # Discovery: Languages & Editions
     # ──────────────────────────────────────────────
 
     def get_languages(self) -> List[Dict]:
         """Returns list of all available language codes with edition counts."""
-        if self._languages_cache is not None:
+        if self._languages_cache:
             return self._languages_cache
 
         languages = []
-        if not os.path.isdir(self.data_dir):
-            logger.error(f"Quran data directory not found: {self.data_dir}")
-            return []
+        if os.path.isdir(self.data_dir):
+            for lang_code in sorted(os.listdir(self.data_dir)):
+                lang_path = os.path.join(self.data_dir, lang_code)
+                if os.path.isdir(lang_path):
+                    editions = [
+                        d for d in os.listdir(lang_path)
+                        if os.path.isdir(os.path.join(lang_path, d))
+                    ]
+                    languages.append({
+                        'language': lang_code,
+                        'edition_count': len(editions),
+                        'editions': sorted(editions)
+                    })
+        else:
+            zf = self._get_zip()
+            if not zf:
+                logger.error(f"Quran data directory not found and HF archive unavailable: {self.data_dir}")
+                return []
+            for lang_code in zf.list_dirs('quran_data'):
+                editions = zf.list_dirs(f'quran_data/{lang_code}')
+                if editions:
+                    languages.append({
+                        'language': lang_code,
+                        'edition_count': len(editions),
+                        'editions': editions
+                    })
 
-        for lang_code in sorted(os.listdir(self.data_dir)):
-            lang_path = os.path.join(self.data_dir, lang_code)
-            if os.path.isdir(lang_path):
-                editions = [
-                    d for d in os.listdir(lang_path)
-                    if os.path.isdir(os.path.join(lang_path, d))
-                ]
-                languages.append({
-                    'language': lang_code,
-                    'edition_count': len(editions),
-                    'editions': sorted(editions)
-                })
-
-        self._languages_cache = languages
+        if languages:
+            self._languages_cache = languages
         return languages
 
     def get_editions(self, language: Optional[str] = None) -> List[Dict]:
@@ -64,37 +85,52 @@ class QuranDataService:
         Returns all editions, optionally filtered by language.
         Each edition includes identifier, language, name, type, direction.
         """
-        if self._editions_cache is not None:
+        if self._editions_cache:
             editions = self._editions_cache
         else:
             editions = []
-            if not os.path.isdir(self.data_dir):
-                return []
-
-            for lang_code in sorted(os.listdir(self.data_dir)):
-                lang_path = os.path.join(self.data_dir, lang_code)
-                if not os.path.isdir(lang_path):
-                    continue
-
-                for edition_name in sorted(os.listdir(lang_path)):
-                    edition_path = os.path.join(lang_path, edition_name)
-                    if not os.path.isdir(edition_path):
+            if os.path.isdir(self.data_dir):
+                for lang_code in sorted(os.listdir(self.data_dir)):
+                    lang_path = os.path.join(self.data_dir, lang_code)
+                    if not os.path.isdir(lang_path):
                         continue
 
-                    # Try to get edition info from first surah JSON
-                    edition_info = self._get_edition_info(lang_code, edition_name)
-                    editions.append({
-                        'language': lang_code,
-                        'edition': edition_name,
-                        'identifier': f"{lang_code}.{edition_name}",
-                        'name': edition_info.get('name', edition_name),
-                        'englishName': edition_info.get('englishName', edition_name),
-                        'format': edition_info.get('format', 'text'),
-                        'type': edition_info.get('type', 'translation'),
-                        'direction': edition_info.get('direction', 'ltr')
-                    })
+                    for edition_name in sorted(os.listdir(lang_path)):
+                        edition_path = os.path.join(lang_path, edition_name)
+                        if not os.path.isdir(edition_path):
+                            continue
 
-            self._editions_cache = editions
+                        edition_info = self._get_edition_info(lang_code, edition_name)
+                        editions.append({
+                            'language': lang_code,
+                            'edition': edition_name,
+                            'identifier': f"{lang_code}.{edition_name}",
+                            'name': edition_info.get('name', edition_name),
+                            'englishName': edition_info.get('englishName', edition_name),
+                            'format': edition_info.get('format', 'text'),
+                            'type': edition_info.get('type', 'translation'),
+                            'direction': edition_info.get('direction', 'ltr')
+                        })
+            else:
+                zf = self._get_zip()
+                if not zf:
+                    return []
+                for lang_code in zf.list_dirs('quran_data'):
+                    for edition_name in zf.list_dirs(f'quran_data/{lang_code}'):
+                        edition_info = self._get_edition_info(lang_code, edition_name)
+                        editions.append({
+                            'language': lang_code,
+                            'edition': edition_name,
+                            'identifier': f"{lang_code}.{edition_name}",
+                            'name': edition_info.get('name', edition_name),
+                            'englishName': edition_info.get('englishName', edition_name),
+                            'format': edition_info.get('format', 'text'),
+                            'type': edition_info.get('type', 'translation'),
+                            'direction': edition_info.get('direction', 'ltr')
+                        })
+
+            if editions:
+                self._editions_cache = editions
 
         if language:
             return [e for e in editions if e['language'] == language]
@@ -115,16 +151,10 @@ class QuranDataService:
         if cache_key in self._metadata_cache:
             return self._metadata_cache[cache_key]
 
-        # Read from surah 1 (Al-Fatiha) to get edition info
-        surah_path = self._get_surah_path(lang, edition, 1)
         info = {}
-        if surah_path and os.path.exists(surah_path):
-            try:
-                with open(surah_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-                info = data.get('edition', {})
-            except Exception as e:
-                logger.warning(f"Could not read edition info from {surah_path}: {e}")
+        surah_data = self._load_surah(lang, edition, 1)
+        if isinstance(surah_data, dict):
+            info = surah_data.get('edition', {})
 
         self._metadata_cache[cache_key] = info
         return info
@@ -136,22 +166,25 @@ class QuranDataService:
     def get_surahs_metadata(self, lang: str, edition: str) -> Optional[List[Dict]]:
         """Returns the surahs metadata list for a specific edition."""
         metadata_path = os.path.join(self.data_dir, lang, edition, 'surahs_metadata.json')
-        if not os.path.exists(metadata_path):
-            # Fallback: build from individual surah files
-            return self._build_surahs_metadata(lang, edition)
+        if os.path.exists(metadata_path):
+            try:
+                with open(metadata_path, 'r', encoding='utf-8') as f:
+                    return json.load(f)
+            except Exception as e:
+                logger.error(f"Error reading surahs metadata: {e}")
+                return None
 
-        try:
-            with open(metadata_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except Exception as e:
-            logger.error(f"Error reading surahs metadata: {e}")
-            return None
+        zf = self._get_zip()
+        if zf:
+            meta = zf.read_json(f'quran_data/{lang}/{edition}/surahs_metadata.json')
+            if meta is not None:
+                return meta
+
+        return self._build_surahs_metadata(lang, edition)
 
     def _build_surahs_metadata(self, lang: str, edition: str) -> Optional[List[Dict]]:
         """Build surahs list from individual surah JSON files."""
-        # Check if any valid subdirectory exists
-        base_edition_dir = os.path.join(self.data_dir, lang, edition)
-        if not any(os.path.isdir(os.path.join(base_edition_dir, d)) for d in ['text', 'timing-audio', 'audio']):
+        if not self._validate_edition_path(lang, edition):
             return None
 
         surahs = []
@@ -178,18 +211,29 @@ class QuranDataService:
         if cache_key in self._surah_cache:
             return self._surah_cache[cache_key]
 
+        data = None
         surah_path = self._get_surah_path(lang, edition, surah_no)
-        if not surah_path:
-            return None
+        if surah_path:
+            try:
+                with open(surah_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+            except Exception as e:
+                logger.error(f"Error loading surah {surah_no} from {lang}/{edition}: {e}")
+                return None
+        else:
+            zf = self._get_zip()
+            if zf:
+                for sub_dir in ('text', 'timing-audio', 'audio'):
+                    arc = f'quran_data/{lang}/{edition}/{sub_dir}/{surah_no}.json'
+                    if zf.exists(arc):
+                        data = zf.read_json(arc)
+                        break
 
-        try:
-            with open(surah_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
+        if data is not None:
+            if len(self._surah_cache) > 512:
+                self._surah_cache.clear()
             self._surah_cache[cache_key] = data
-            return data
-        except Exception as e:
-            logger.error(f"Error loading surah {surah_no} from {lang}/{edition}: {e}")
-            return None
+        return data
 
     def get_surah(self, lang: str, edition: str, surah_no: int) -> Optional[Dict]:
         """
@@ -339,9 +383,12 @@ class QuranDataService:
     # ──────────────────────────────────────────────
 
     def _validate_edition_path(self, lang: str, edition: str) -> bool:
-        """Check if the edition directory exists."""
+        """Check if the edition directory exists locally or in HF quran_data.zip."""
         edition_path = os.path.join(self.data_dir, lang, edition)
-        return os.path.isdir(edition_path)
+        if os.path.isdir(edition_path):
+            return True
+        zf = self._get_zip()
+        return bool(zf and zf.dir_exists(f'quran_data/{lang}/{edition}'))
 
     def edition_exists(self, lang: str, edition: str) -> bool:
         """Public method to check if an edition exists."""

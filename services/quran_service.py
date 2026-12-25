@@ -86,13 +86,27 @@ class QuranService:
         return result
 
     def _load_data(self):
-        if self._data is None:
+        if self._data is None or not self._data:
             try:
                 if os.path.exists(self.json_path):
                     with open(self.json_path, 'r', encoding='utf-8') as f:
                         self._data = json.load(f)
                     logger.info("Quran data loaded successfully from ayetler.json")
                     return self._data
+
+                # Try autonomous Hugging Face / CDN fallback for quran_text/ayetler.json
+                try:
+                    try:
+                        from backend.services.hf_archive_store import load_upload_json
+                    except ImportError:
+                        from services.hf_archive_store import load_upload_json
+                    remote_data = load_upload_json('quran_text/ayetler.json', local_base_dir=self.base_dir, cache_in_memory=False)
+                    if remote_data:
+                        self._data = remote_data
+                        logger.info(f"Quran data loaded from Hugging Face (ayetler.json, {len(self._data)} surahs)")
+                        return self._data
+                except Exception as hf_err:
+                    logger.warning(f"HF fallback for ayetler.json failed: {hf_err}")
 
                 logger.warning(f"Quran data file not found at {self.json_path}, attempting fallback to quran_data...")
                 self._data = self._build_from_quran_data()

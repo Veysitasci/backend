@@ -595,6 +595,33 @@ def get_service_health():
         _rnd_s = _random.randint(1, 114)
         _rnd_a = _random.randint(1, 7)
 
+        def chk_hadith(sub=None):
+            t = time.time()
+            target = os.path.join(hadith_dir, sub) if sub else hadith_dir
+            if os.path.isdir(target):
+                return {'status': 'up', 'latency': round((time.time() - t) * 1000), 'statusCode': 200, 'error': None}
+            try:
+                from backend.services.hf_archive_store import get_archive
+            except ImportError:
+                from services.hf_archive_store import get_archive
+            zf = get_archive('hadith_data.zip', download_if_missing=False)
+            arc = f'hadith_data/{sub}' if sub else 'hadith_data'
+            if zf and zf.dir_exists(arc):
+                return {'status': 'up', 'latency': round((time.time() - t) * 1000), 'statusCode': 200, 'error': None}
+            return chk_dir(target)
+
+        def chk_audio():
+            t = time.time()
+            if os.path.isdir(audio_dir):
+                return {'status': 'up', 'latency': round((time.time() - t) * 1000), 'statusCode': 200, 'error': None}
+            try:
+                from backend.services.r2_storage import get_hf_dataset_repo, get_r2_public_base_url
+            except ImportError:
+                from services.r2_storage import get_hf_dataset_repo, get_r2_public_base_url
+            if get_hf_dataset_repo() or get_r2_public_base_url():
+                return {'status': 'up', 'latency': round((time.time() - t) * 1000), 'statusCode': 200, 'error': None}
+            return chk_dir(audio_dir)
+
         checks = {
             # ── Quran v2 ────────────────────────────────────────────────
             'q2-1': chk(lambda: v2.get_languages()),
@@ -611,12 +638,12 @@ def get_service_health():
             'q1-2': chk(lambda: v1.get_surah_ayahs(1)),
             'q1-3': chk(lambda: v1.get_ayah(1, 1)),
             'q1-4': {'status': 'up', 'latency': 0, 'statusCode': 200, 'error': None},
-            # ── Hadith (dosya tabanlı) ───────────────────────────────────
-            'h1':   chk_dir(hadith_dir),
-            'h2':   chk_dir(hadith_tr_dir),
-            'h3':   chk_dir(os.path.join(base, 'uploads', 'hadith_data', 'en')),
-            # ── Audio (dosya tabanlı) ────────────────────────────────────
-            'a1':   chk_dir(audio_dir),
+            # ── Hadith (dosya veya HF arşivi) ───────────────────────────
+            'h1':   chk_hadith(),
+            'h2':   chk_hadith('tr'),
+            'h3':   chk_hadith('en'),
+            # ── Audio (dosya veya HF/R2 CDN) ────────────────────────────
+            'a1':   chk_audio(),
             # ── System ──────────────────────────────────────────────────
             'p1':   chk(lambda: db.session.execute(sql_text('SELECT 1')).fetchone()),
             'p2':   chk(lambda: db.session.execute(sql_text('SELECT COUNT(*) FROM api_request_log')).fetchone()),
@@ -1325,18 +1352,33 @@ def public_preview_ayah(lang, edition, surah_no, ayah_no):
 # ══════════════════════════════════════════════════════════════
 
 def _get_esmahusna_data(lang='tr'):
-    """Esmaül Hüsna JSON verisini yükle"""
+    """Esmaül Hüsna JSON verisini yükle (yerel uploads/ veya Hugging Face CDN)."""
     base = _get_base_dir()
     file_path = os.path.join(base, 'uploads', 'esmahusna', f'{lang}.json')
-    if not os.path.exists(file_path):
-        # Fallback: quran_api public dizini
-        file_path = os.path.join(
-            os.path.dirname(base), 'quran_api', 'public', 'data', 'esmahusna', f'{lang}.json'
-        )
-    if not os.path.exists(file_path):
-        return None
-    with open(file_path, 'r', encoding='utf-8') as f:
-        return json.load(f)
+    if os.path.exists(file_path):
+        with open(file_path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+
+    # Fallback 1: Hugging Face / CDN (otonom indirme + yerel önbellek)
+    try:
+        try:
+            from backend.services.hf_archive_store import load_upload_json
+        except ImportError:
+            from services.hf_archive_store import load_upload_json
+        remote = load_upload_json(f'esmahusna/{lang}.json', local_base_dir=base)
+        if remote is not None:
+            return remote
+    except Exception as e:
+        logger.warning(f"Esmaul Husna HF fallback error ({lang}): {e}")
+
+    # Fallback 2: quran_api public dizini
+    alt_path = os.path.join(
+        os.path.dirname(base), 'quran_api', 'public', 'data', 'esmahusna', f'{lang}.json'
+    )
+    if os.path.exists(alt_path):
+        with open(alt_path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return None
 
 
 def _filter_esmahusna(data, category=None, search=None, color=None):
@@ -1401,19 +1443,17 @@ def get_esmahusna_languages():
     """
     try:
         base = _get_base_dir()
-        # Önce uploads/esmahusna dizinini kontrol et
-        esma_dir = os.path.join(base, 'uploads', 'esmahusna')
-        if not os.path.exists(esma_dir):
+        try:
+            from backend.services.hf_archive_store import list_esmahusna_languages
+        except ImportError:
+            from services.hf_archive_store import list_esmahusna_languages
+
+        langs = list_esmahusna_languages(local_base_dir=base)
+        if not langs:
             esma_dir = os.path.join(os.path.dirname(base), 'quran_api', 'public', 'data', 'esmahusna')
+            if os.path.exists(esma_dir):
+                langs = sorted(f.replace('.json', '') for f in os.listdir(esma_dir) if f.endswith('.json') and f != 'audio')
 
-        langs = []
-        if os.path.exists(esma_dir):
-            for f in os.listdir(esma_dir):
-                if f.endswith('.json') and f != 'audio':
-                    lang = f.replace('.json', '')
-                    langs.append(lang)
-
-        langs.sort()
         return jsonify({
             'success': True,
             'count': len(langs),
@@ -1598,15 +1638,12 @@ def get_esmahusna_audio(filename):
         # Eğer uploads içinde yoksa public/data içine bak
         if not os.path.exists(base_dir):
             base_dir = os.path.join(os.path.dirname(base), 'quran_api', 'public', 'data', 'esmahusna')
-            
-        if not os.path.exists(base_dir):
-            return _error_response('Esmaül Hüsna veri dizini bulunamadı', 404)
 
         # Gelen filename içinde klasör bilgisi de olabilir (örn: audio-1/01.mp3)
-        file_path = safe_join(base_dir, filename)
+        file_path = safe_join(base_dir, filename) if os.path.exists(base_dir) else None
         
         # Eğer direkt klasörsüz gelmişse önce yaygın alt klasörleri dene.
-        if not os.path.exists(file_path) and '/' not in filename:
+        if file_path and not os.path.exists(file_path) and '/' not in filename:
             for subfolder in ('audio-1', 'audio-2', 'audio'):
                 candidate_path = safe_join(base_dir, 'audio', subfolder, filename)
                 if candidate_path and os.path.exists(candidate_path):
@@ -1614,6 +1651,27 @@ def get_esmahusna_audio(filename):
                     break
 
         if not file_path or not os.path.exists(file_path):
+            # HF / R2 CDN imzalı 302 yönlendirme fallback
+            try:
+                from flask import redirect
+                try:
+                    from backend.services.r2_storage import build_r2_url
+                except ImportError:
+                    from services.r2_storage import build_r2_url
+                clean_name = filename.lstrip('/')
+                candidates = [f"esmahusna/{clean_name}"]
+                if '/' not in clean_name:
+                    candidates.extend([
+                        f"esmahusna/audio/audio-1/{clean_name}",
+                        f"esmahusna/audio/audio-2/{clean_name}",
+                        f"esmahusna/audio/{clean_name}",
+                    ])
+                for cand in candidates:
+                    remote_url = build_r2_url(cand)
+                    if remote_url:
+                        return redirect(remote_url, code=302)
+            except Exception as cdn_err:
+                logger.warning(f"Esmaul Husna Audio CDN fallback error: {cdn_err}")
             return _error_response(f'Ses dosyası bulunamadı: {filename}', 404)
 
         return send_file(file_path, mimetype='audio/mpeg')
@@ -1643,16 +1701,19 @@ def _get_country_from_coords(lat, lon):
     return 'US' # Varsayılan global/astronomik
 
 def _load_calendar_master():
-    """Tüm takvim verilerini (aylar, günler, özel günler) tek dosyadan yükle"""
+    """Tüm takvim verilerini (aylar, günler, özel günler) tek dosyadan yükle (yerel veya HF)."""
     base = _get_base_dir()
-    file_path = os.path.join(base, 'uploads', 'takvim', 'calendar.json')
-    if not os.path.exists(file_path):
-        return {"hijri_months": {}, "day_names": {}, "special_days": []}
     try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            return json.load(f)
+        try:
+            from backend.services.hf_archive_store import load_upload_json
+        except ImportError:
+            from services.hf_archive_store import load_upload_json
+        data = load_upload_json('takvim/calendar.json', local_base_dir=base)
+        if isinstance(data, dict):
+            return data
     except Exception:
-        return {"hijri_months": {}, "day_names": {}, "special_days": []}
+        pass
+    return {"hijri_months": {}, "day_names": {}, "special_days": []}
 
 def _get_calendar_params():
     """Parametrelerden dil ve offset belirle (Koordinat destekli)"""
@@ -2681,25 +2742,31 @@ def api_get_next_special_day(user):
 # ── Islamic History & Daily Content ───────────────
 
 def _load_history_master():
-    """İslam Tarihi verilerini yükler."""
+    """İslam Tarihi verilerini yükler (yerel veya HF)."""
     try:
         base = _get_base_dir()
-        file_path = os.path.join(base, 'uploads', 'tarih', 'islamic_history.json')
-        if os.path.exists(file_path):
-            with open(file_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
+        try:
+            from backend.services.hf_archive_store import load_upload_json
+        except ImportError:
+            from services.hf_archive_store import load_upload_json
+        data = load_upload_json('tarih/islamic_history.json', local_base_dir=base)
+        if data is not None:
+            return data
     except Exception as e:
         logger.error(f"Error loading history: {e}")
     return []
 
 def _load_daily_content_master():
-    """Günün Ayeti/Hadisi/Esması verilerini yükler."""
+    """Günün Ayeti/Hadisi/Esması verilerini yükler (yerel veya HF)."""
     try:
         base = _get_base_dir()
-        file_path = os.path.join(base, 'uploads', 'content', 'daily_content.json')
-        if os.path.exists(file_path):
-            with open(file_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
+        try:
+            from backend.services.hf_archive_store import load_upload_json
+        except ImportError:
+            from services.hf_archive_store import load_upload_json
+        data = load_upload_json('content/daily_content.json', local_base_dir=base)
+        if isinstance(data, dict):
+            return data
     except Exception as e:
         logger.error(f"Error loading daily content: {e}")
     return {"verses": [], "hadiths": [], "esma": []}

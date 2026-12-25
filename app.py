@@ -1760,6 +1760,12 @@ def create_app():
     # Serverless ortamda arka plan thread/APScheduler başlatılmaz.
     if not IS_SERVERLESS:
         try:
+            from backend.services.hf_archive_store import start_background_prefetch
+            start_background_prefetch()
+        except Exception as e:
+            logger.warning(f"⚠️ HF archive background prefetch could not start: {e}")
+
+        try:
             from backend.services.event_reminder_service import start_reminder_scheduler
             start_reminder_scheduler(app)
         except Exception as e:
