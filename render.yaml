@@ -44,3 +44,7 @@ services:
         sync: false
       - key: OPENWEATHER_API_KEY
         sync: false
+      - key: GAS_MAIL_WEBHOOK_URL
+        sync: false
+      - key: GAS_MAIL_SECRET
+        sync: false

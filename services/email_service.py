@@ -2,11 +2,13 @@
 
 """email_service.py - Enhanced with logging and all features"""
 
+import base64
 import logging
 import os
 import re
 import smtplib
 import json
+import requests
 from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -79,9 +81,99 @@ def _html_to_plain_text(html: str) -> str:
     return text.strip()
 
 
+def _send_email_via_gas(
+    to_email: str,
+    subject: str,
+    html_content: str,
+    plain_text: str,
+    sender_name: str,
+    reply_to: str = None,
+    inline_images: dict = None,
+) -> bool:
+    """
+    Send email over HTTPS (port 443) via a Google Apps Script Web App bridge.
+    Works on Render Free tier where outbound SMTP ports (25/465/587) are blocked
+    and requires no custom domain (100% Gmail SPF/DKIM aligned).
+    """
+    webhook_url = (os.environ.get("GAS_MAIL_WEBHOOK_URL") or "").strip().strip('"').strip("'")
+    secret = (os.environ.get("GAS_MAIL_SECRET") or "").strip().strip('"').strip("'")
+
+    if not webhook_url:
+        return False
+
+    payload = {
+        "secret": secret,
+        "to": to_email,
+        "subject": subject,
+        "html": html_content,
+        "text": plain_text or " ",
+        "senderName": sender_name,
+    }
+    if reply_to:
+        payload["replyTo"] = reply_to
+
+    if inline_images:
+        encoded_images = {}
+        for cid, (image_data, mime_type) in inline_images.items():
+            try:
+                encoded_images[cid] = {
+                    "data": base64.b64encode(image_data).decode("ascii"),
+                    "mimeType": mime_type or "image/jpeg",
+                }
+            except Exception as enc_err:
+                logger.warning(f"[MAIL][GAS] Inline image encode failed ({cid}): {enc_err}")
+        if encoded_images:
+            payload["inlineImages"] = encoded_images
+
+    try:
+        resp = requests.post(
+            webhook_url,
+            json=payload,
+            timeout=25,
+            allow_redirects=True,
+        )
+        if resp.status_code != 200:
+            log_mail('ERROR', 'GAS mail webhook HTTP hatası', {
+                "email": to_email,
+                "status_code": resp.status_code,
+                "error": (resp.text or "")[:300],
+            })
+            return False
+
+        try:
+            data = resp.json()
+        except ValueError:
+            log_mail('ERROR', 'GAS mail webhook JSON dönmedi (Web App erişimi "Anyone" olmalı)', {
+                "email": to_email,
+                "error": (resp.text or "")[:300],
+            })
+            return False
+
+        if data.get("ok") is True:
+            log_mail('SUCCESS', 'Email Google Apps Script üzerinden gönderildi', {
+                "email": to_email,
+                "remaining_quota": data.get("remainingQuota"),
+            })
+            return True
+
+        log_mail('ERROR', 'GAS mail gönderim reddedildi', {
+            "email": to_email,
+            "error": data.get("error", "unknown_error"),
+        })
+        return False
+    except Exception as e:
+        log_mail('ERROR', 'GAS mail bağlantı hatası', {
+            "email": to_email,
+            "error": str(e),
+        })
+        return False
+
+
 def send_email_via_smtp(to_email: str, subject: str, html_content: str, user_id: int = None, inline_images: dict = None) -> bool:
     """
-    SMTP ile e-posta gönder — endüstri standartlarına uygun.
+    E-posta gönder:
+    - `GAS_MAIL_WEBHOOK_URL` tanımlıysa HTTPS (443) üzerinden Google Apps Script köprüsünü kullanır (Render Free / $0 / domainsiz uyumlu).
+    - Değilse standart SMTP ile gönderir.
 
     Anti-spam önlemleri:
     - multipart/alternative: hem text/plain hem text/html (RFC 2046)
@@ -100,13 +192,28 @@ def send_email_via_smtp(to_email: str, subject: str, html_content: str, user_id:
     if not env_path.exists():
         env_path = Path(__file__).resolve().parent.parent.parent / '.env'
     if env_path.exists():
-        load_dotenv(dotenv_path=env_path, override=True)
+        load_dotenv(dotenv_path=env_path, override=False)
 
     log_mail('INFO', 'Mail gönderim başlatıldı', {
         "email": to_email,
         "subject": subject,
         "inline_images": len(inline_images) if inline_images else 0
     })
+
+    # ── Render Free / $0 HTTPS Mail Bridge (Google Apps Script) ──
+    if (os.environ.get("GAS_MAIL_WEBHOOK_URL") or "").strip():
+        sender_name = (os.environ.get("MAIL_SENDER_NAME") or "FİKİR Öğrenci Topluluğu").strip()
+        reply_to = (os.environ.get("MAIL_REPLY_TO") or "").strip() or None
+        plain_text = _html_to_plain_text(html_content)
+        return _send_email_via_gas(
+            to_email=to_email,
+            subject=subject,
+            html_content=html_content,
+            plain_text=plain_text,
+            sender_name=sender_name,
+            reply_to=reply_to,
+            inline_images=inline_images,
+        )
 
     try:
         mail_server = os.environ.get("MAIL_SERVER", "smtp.gmail.com").strip()
@@ -272,11 +379,19 @@ def generate_unsubscribe_token(user_id: int) -> str:
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
 
+def _get_public_base_url() -> str:
+    return (
+        os.environ.get("FRONTEND_URL")
+        or os.environ.get("RENDER_EXTERNAL_URL")
+        or "https://backend-ayqe.onrender.com"
+    ).strip().rstrip("/")
+
+
 def get_unsubscribe_footer_html(user_id: int = None) -> str:
     """Email için unsubscribe footer HTML'i oluştur"""
     if user_id:
         token = generate_unsubscribe_token(user_id)
-        unsubscribe_url = f"https://fikirogrencitoplulugu.org.tr/api/unsubscribe?token={token}"
+        unsubscribe_url = f"{_get_public_base_url()}/api/unsubscribe?token={token}"
         return f"""
         <div style="border-top: 1px solid #dee2e6; padding-top: 20px; margin-top: 30px; text-align: center;">
             <p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #6c757d;">
@@ -840,7 +955,7 @@ def send_verification_link_email(user_email: str, token: str) -> bool:
     """Email doğrulama linki gönder (Premium tasarım)"""
     try:
         # Link ana site domain'i (Frontend) üzerinden gidecek
-        frontend_url = os.environ.get("FRONTEND_URL", "https://fikirogrencitoplulugu.org.tr")
+        frontend_url = _get_public_base_url()
         link = f"{frontend_url}/auth/verify-email?token={token}"
         
         subject = "📧 FİKİR Öğrenci Topluluğu - Hesabınızı Aktifleştirin"
@@ -938,7 +1053,7 @@ def send_password_reset_email(user_email: str, token: str, frontend_url: str = N
         if frontend_url:
             link = f"{frontend_url}?token={token}"
         else:
-            base_url = os.environ.get("FRONTEND_URL", "https://fikirogrencitoplulugu.org.tr")
+            base_url = _get_public_base_url()
             link = f"{base_url}/reset-password?token={token}"
         
         subject = "🔐 FİKİR Öğrenci Topluluğu - Şifre Sıfırlama"
@@ -1656,7 +1771,7 @@ def send_rate_limit_notification_email(user_email: str, username: str, user_id: 
     """Rate limit artışı bildirimi emaili gönder (Theme: FİKİR Official)"""
     try:
         unsubscribe_footer = get_unsubscribe_footer_html(user_id)
-        base_url = os.environ.get("FRONTEND_URL", "https://fikirogrencitoplulugu.org.tr")
+        base_url = _get_public_base_url()
         profile_url = f"{base_url}/profile"
         
         subject = "🚀 FİKİR Quran API - Limitleriniz Artırıldı!"
