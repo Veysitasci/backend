@@ -1232,7 +1232,8 @@ def forgot_password():
         app_client = request.headers.get('X-App-Client', '')
         origin = request.headers.get('Origin', '')
         if app_client == 'FIKIR-Quran-API':
-            reset_frontend_url = "https://api.fikirogrencitoplulugu.org.tr/reset-password"
+            base_url = current_app.config.get('BASE_URL', 'https://backend-ayqe.onrender.com').rstrip('/')
+            reset_frontend_url = f"{base_url}/reset-password"
         elif origin and any(h in origin for h in ['localhost', '127.0.0.1']):
             reset_frontend_url = f"{origin}/auth/reset-password"
         else:
