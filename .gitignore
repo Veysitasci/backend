@@ -89,5 +89,6 @@ analyzer_run.log
 
 # Config files (generated)
 backend-config.json
+graphify-out/
 
 

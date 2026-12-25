@@ -37,12 +37,16 @@ class Config:
 
     
     # ==================== DATABASE ====================
+    # Serverless tespiti (Vercel / AWS Lambda salt-okunur dosya sistemi)
+    IS_SERVERLESS = bool(os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'))
+
     # SQLite veritabanı - backend/data klasöründe
     # PostgreSQL kullanmak isterseniz DATABASE_URL environment variable'ı ayarlayın
     DATABASE_URL = clean_env_value(os.getenv('DATABASE_URL'))
     
-    # SQLite zorla kullan (PostgreSQL'i devre dışı bırak)
-    USE_SQLITE = clean_env_value(os.getenv('USE_SQLITE', 'true'), 'true').lower() == 'true'
+    # DATABASE_URL tanımlıysa varsayılan olarak PostgreSQL kullan; değilse SQLite
+    _default_use_sqlite = 'false' if (DATABASE_URL and 'sqlite' not in DATABASE_URL.lower()) else 'true'
+    USE_SQLITE = clean_env_value(os.getenv('USE_SQLITE', _default_use_sqlite), _default_use_sqlite).lower() == 'true'
     
     if DATABASE_URL and not USE_SQLITE:
         # PostgreSQL sürücü tespiti (psycopg2 veya modern psycopg3)
@@ -79,18 +83,25 @@ class Config:
             connect_args['options'] = '-c timezone=utc -c statement_timeout=30000'
 
         SQLALCHEMY_DATABASE_URI = DATABASE_URL
-        SQLALCHEMY_ENGINE_OPTIONS = {
-            'pool_pre_ping': True,       # Her sorgu oncesi baglanti kontrolu
-            'pool_recycle': 1800,        # 30dk sonra baglanti yenile (stale connection onlemi)
-            'pool_size': 15,             # Sabit havuz boyutu (Gunicorn worker basina)
-            'max_overflow': 25,          # Ekstra baglanti (yogun trafik icin)
-            'pool_timeout': 20,          # Baglanti bekleme suresi (sn)
-            'pool_use_lifo': True,       # LIFO - son acilan baglantiyi kullan (daha sicak)
-            'connect_args': connect_args
-        }
+        if IS_SERVERLESS:
+            from sqlalchemy.pool import NullPool
+            SQLALCHEMY_ENGINE_OPTIONS = {
+                'poolclass': NullPool,
+                'connect_args': connect_args,
+            }
+        else:
+            SQLALCHEMY_ENGINE_OPTIONS = {
+                'pool_pre_ping': True,       # Her sorgu oncesi baglanti kontrolu
+                'pool_recycle': 1800,        # 30dk sonra baglanti yenile (stale connection onlemi)
+                'pool_size': 15,             # Sabit havuz boyutu (Gunicorn worker basina)
+                'max_overflow': 25,          # Ekstra baglanti (yogun trafik icin)
+                'pool_timeout': 20,          # Baglanti bekleme suresi (sn)
+                'pool_use_lifo': True,       # LIFO - son acilan baglantiyi kullan (daha sicak)
+                'connect_args': connect_args
+            }
     else:
-        # SQLite - backend/data klasorunde (varsayilan)
-        data_path = os.path.join(BASE_DIR, 'data')
+        # SQLite - backend/data klasorunde (serverless ortamda /tmp)
+        data_path = '/tmp/fikir_data' if IS_SERVERLESS else os.path.join(BASE_DIR, 'data')
         os.makedirs(data_path, exist_ok=True)
         SQLALCHEMY_DATABASE_URI = f'sqlite:///{os.path.join(data_path, "fikir_app.db")}'
         SQLALCHEMY_ENGINE_OPTIONS = {
@@ -177,7 +188,7 @@ class Config:
     
     # ==================== FILE UPLOAD ====================
     MAX_CONTENT_LENGTH = 105 * 1024 * 1024  # 105MB (allows 100MB files + overhead)
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
+    UPLOAD_FOLDER = '/tmp/uploads' if IS_SERVERLESS else os.path.join(BASE_DIR, 'uploads')
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'docx'}
     
     # Upload klasörleri
@@ -192,8 +203,9 @@ class Config:
     
     # ==================== LOGGING ====================
     LOG_LEVEL = 'INFO'
-    LOG_FILE = os.path.join(BASE_DIR, 'logs', 'app.log')
-    os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+    LOG_FILE = '/tmp/app.log' if IS_SERVERLESS else os.path.join(BASE_DIR, 'logs', 'app.log')
+    if not IS_SERVERLESS:
+        os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
 
 
 class DevelopmentConfig(Config):

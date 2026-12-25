@@ -1,0 +1,102 @@
+{
+  "sabah": [
+    {
+      "filename": "allahu_akbar_long.mp3",
+      "size": 238800
+    },
+    {
+      "filename": "allahu_akbar_short.mp3",
+      "size": 84156
+    },
+    {
+      "filename": "azan_masjid_ul_haram.mp3",
+      "size": 253327
+    },
+    {
+      "filename": "hayya_ala_salat.mp3",
+      "size": 291043
+    },
+    {
+      "filename": "istanbul_azan.mp3",
+      "size": 294660
+    }
+  ],
+  "gunes": [
+    {
+      "filename": "allahu_akbar_long.mp3",
+      "size": 238800
+    },
+    {
+      "filename": "allahu_akbar_short.mp3",
+      "size": 84156
+    },
+    {
+      "filename": "azan_masjid_ul_haram.mp3",
+      "size": 253327
+    },
+    {
+      "filename": "hayya_ala_salat.mp3",
+      "size": 291043
+    },
+    {
+      "filename": "istanbul_azan.mp3",
+      "size": 294660
+    }
+  ],
+  "oglen": [
+    {
+      "filename": "allahu_akbar_long.mp3",
+      "size": 238800
+    },
+    {
+      "filename": "allahu_akbar_short.mp3",
+      "size": 84156
+    },
+    {
+      "filename": "istanbul_azan.mp3",
+      "size": 294660
+    }
+  ],
+  "ikindi": [
+    {
+      "filename": "allahu_akbar_long.mp3",
+      "size": 238800
+    },
+    {
+      "filename": "allahu_akbar_short.mp3",
+      "size": 84156
+    },
+    {
+      "filename": "istanbul_azan.mp3",
+      "size": 294660
+    }
+  ],
+  "aksam": [
+    {
+      "filename": "allahu_akbar_long.mp3",
+      "size": 238800
+    },
+    {
+      "filename": "allahu_akbar_short.mp3",
+      "size": 84156
+    },
+    {
+      "filename": "istanbul_azan.mp3",
+      "size": 294660
+    }
+  ],
+  "yatsi": [
+    {
+      "filename": "allahu_akbar_long.mp3",
+      "size": 238800
+    },
+    {
+      "filename": "allahu_akbar_short.mp3",
+      "size": 84156
+    },
+    {
+      "filename": "istanbul_azan.mp3",
+      "size": 294660
+    }
+  ]
+}

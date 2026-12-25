@@ -37,7 +37,7 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 
 # ==================== LOGGING SETUP ====================
-os.makedirs('logs', exist_ok=True)
+IS_SERVERLESS = bool(os.getenv('VERCEL') or os.getenv('AWS_LAMBDA_FUNCTION_NAME'))
 try:
     from backend.utils.logger import ColoredConsoleFormatter, setup_backend_logging
 except ImportError:
@@ -45,26 +45,29 @@ except ImportError:
 
 # Console handler (Renkli ve sade terminal çıktısı)
 console_handler = logging.StreamHandler(sys.stdout)
-console_handler.setLevel(logging.DEBUG)
+console_handler.setLevel(logging.INFO if IS_SERVERLESS else logging.DEBUG)
 console_handler.setFormatter(ColoredConsoleFormatter())
 
-# File handler (Detaylı loglar için - Rotating ile disk koruması)
-from logging.handlers import RotatingFileHandler
-file_handler = RotatingFileHandler(
-    'logs/app.log', encoding='utf-8',
-    maxBytes=10 * 1024 * 1024,  # 10MB per file
-    backupCount=5
-)
-file_handler.setLevel(logging.INFO)
-file_formatter = logging.Formatter(
-    '%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s'
-)
-file_handler.setFormatter(file_formatter)
+log_handlers = [console_handler]
+if not IS_SERVERLESS:
+    os.makedirs('logs', exist_ok=True)
+    from logging.handlers import RotatingFileHandler
+    file_handler = RotatingFileHandler(
+        'logs/app.log', encoding='utf-8',
+        maxBytes=10 * 1024 * 1024,  # 10MB per file
+        backupCount=5
+    )
+    file_handler.setLevel(logging.INFO)
+    file_formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s'
+    )
+    file_handler.setFormatter(file_formatter)
+    log_handlers.append(file_handler)
 
 # Root logger yapılandırması
 logging.basicConfig(
     level=logging.INFO,
-    handlers=[console_handler, file_handler]
+    handlers=log_handlers
 )
 
 # Gürültülü kütüphaneleri sustur
@@ -79,6 +82,16 @@ def create_app():
     
     # ProxyFix ara yazılımı - Cloudflare/Proxy başlıklarını okumak için
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+    # Private Hugging Face Space + Cloudflare Worker proxy kullanıldığında
+    # Cloudflare'in X-User-Authorization başlığına taşıdığı kullanıcı JWT'sini geri yükler.
+    _inner_wsgi = app.wsgi_app
+    def _restore_user_auth_wsgi(environ, start_response):
+        forwarded_auth = environ.get('HTTP_X_USER_AUTHORIZATION')
+        if forwarded_auth:
+            environ['HTTP_AUTHORIZATION'] = forwarded_auth
+        return _inner_wsgi(environ, start_response)
+    app.wsgi_app = _restore_user_auth_wsgi
     
     # ==================== CONFIG ====================
     from backend.config import config
@@ -91,119 +104,126 @@ def create_app():
     from backend.extensions import db, cache, request_tracker, db_circuit, external_api_circuit
     db.init_app(app)
     
-    # Veritabanı tablolarını oluştur
-    with app.app_context():
-        db.create_all()
-        
-        # Check and add Telegram & OAuth columns if they don't exist
-        try:
-            from sqlalchemy import inspect, text
-            inspector = inspect(db.engine)
-            if 'user' in inspector.get_table_names():
-                existing_cols = {c['name'] for c in inspector.get_columns('user')}
-                cols_to_add = [
-                    ('telegram_id', 'VARCHAR(50)'),
-                    ('telegram_otp', 'VARCHAR(10)'),
-                    ('telegram_otp_expires_at', 'TIMESTAMP'),
-                    ('github_id', 'VARCHAR(100)'),
-                    ('apple_id', 'VARCHAR(100)'),
-                    ('discord_id', 'VARCHAR(100)'),
-                    ('is_2fa_enabled', 'BOOLEAN DEFAULT 0'),
-                    ('push_2fa_enabled', 'BOOLEAN DEFAULT 0'),
-                    ('two_fa_method', "VARCHAR(20) DEFAULT 'email'"),
-                    ('last_telegram_activity_at', 'TIMESTAMP')
-                ]
-                for col_name, col_type in cols_to_add:
-                    if col_name not in existing_cols:
-                        db.session.execute(text(f'ALTER TABLE "user" ADD COLUMN {col_name} {col_type};'))
-                db.session.commit()
+    _run_startup_migrations = os.getenv(
+        'RUN_STARTUP_MIGRATIONS',
+        'false' if IS_SERVERLESS else 'true'
+    ).lower() == 'true'
 
-            if 'user_badge' in inspector.get_table_names():
-                badge_cols = {c['name'] for c in inspector.get_columns('user_badge')}
-                if 'is_celebrated' not in badge_cols:
-                    db.session.execute(text('ALTER TABLE user_badge ADD COLUMN is_celebrated BOOLEAN DEFAULT 0;'))
+    # Veritabanı tablolarını oluştur (serverless cold start'ta atlanır, tek seferlik migration script'iyle çalışır)
+    if _run_startup_migrations:
+        with app.app_context():
+            db.create_all()
+            
+            # Check and add Telegram & OAuth columns if they don't exist
+            try:
+                from sqlalchemy import inspect, text
+                inspector = inspect(db.engine)
+                if 'user' in inspector.get_table_names():
+                    existing_cols = {c['name'] for c in inspector.get_columns('user')}
+                    cols_to_add = [
+                        ('telegram_id', 'VARCHAR(50)'),
+                        ('telegram_otp', 'VARCHAR(10)'),
+                        ('telegram_otp_expires_at', 'TIMESTAMP'),
+                        ('github_id', 'VARCHAR(100)'),
+                        ('apple_id', 'VARCHAR(100)'),
+                        ('discord_id', 'VARCHAR(100)'),
+                        ('is_2fa_enabled', 'BOOLEAN DEFAULT 0'),
+                        ('push_2fa_enabled', 'BOOLEAN DEFAULT 0'),
+                        ('two_fa_method', "VARCHAR(20) DEFAULT 'email'"),
+                        ('last_telegram_activity_at', 'TIMESTAMP')
+                    ]
+                    for col_name, col_type in cols_to_add:
+                        if col_name not in existing_cols:
+                            db.session.execute(text(f'ALTER TABLE "user" ADD COLUMN {col_name} {col_type};'))
                     db.session.commit()
 
-            all_tables = set(inspector.get_table_names())
-            if 'user_quiz_stats' not in all_tables:
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS user_quiz_stats (
-                        user_id INTEGER PRIMARY KEY,
-                        total_quizzes INTEGER NOT NULL DEFAULT 0,
-                        total_correct INTEGER NOT NULL DEFAULT 0,
-                        total_wrong INTEGER NOT NULL DEFAULT 0,
-                        total_points INTEGER NOT NULL DEFAULT 0,
-                        daily_quizzes INTEGER NOT NULL DEFAULT 0,
-                        daily_correct INTEGER NOT NULL DEFAULT 0,
-                        daily_wrong INTEGER NOT NULL DEFAULT 0,
-                        daily_points INTEGER NOT NULL DEFAULT 0,
-                        last_daily_reset DATE,
-                        updated_at TIMESTAMP
-                    );
-                """))
-                db.session.commit()
+                if 'user_badge' in inspector.get_table_names():
+                    badge_cols = {c['name'] for c in inspector.get_columns('user_badge')}
+                    if 'is_celebrated' not in badge_cols:
+                        db.session.execute(text('ALTER TABLE user_badge ADD COLUMN is_celebrated BOOLEAN DEFAULT 0;'))
+                        db.session.commit()
 
-            if 'user_game_stats' not in all_tables:
-                is_sqlite = 'sqlite' in str(db.engine.url)
-                id_col = "id INTEGER PRIMARY KEY AUTOINCREMENT" if is_sqlite else "id SERIAL PRIMARY KEY"
-                db.session.execute(text(f"""
-                    CREATE TABLE IF NOT EXISTS user_game_stats (
-                        {id_col},
-                        user_id INTEGER NOT NULL,
-                        game_id VARCHAR(50) NOT NULL,
-                        total_plays INTEGER NOT NULL DEFAULT 0,
-                        best_score INTEGER NOT NULL DEFAULT 0,
-                        total_score INTEGER NOT NULL DEFAULT 0,
-                        daily_plays INTEGER NOT NULL DEFAULT 0,
-                        daily_best_score INTEGER NOT NULL DEFAULT 0,
-                        last_daily_reset DATE,
-                        last_played_at TIMESTAMP,
-                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                        updated_at TIMESTAMP,
-                        UNIQUE(user_id, game_id)
-                    );
-                """))
-                db.session.commit()
-
-            if 'feedbacks' in all_tables:
-                fb_cols = {c['name'] for c in inspector.get_columns('feedbacks')}
-                if 'source' not in fb_cols:
-                    db.session.execute(text('ALTER TABLE feedbacks ADD COLUMN source VARCHAR(50);'))
+                all_tables = set(inspector.get_table_names())
+                if 'user_quiz_stats' not in all_tables:
+                    db.session.execute(text("""
+                        CREATE TABLE IF NOT EXISTS user_quiz_stats (
+                            user_id INTEGER PRIMARY KEY,
+                            total_quizzes INTEGER NOT NULL DEFAULT 0,
+                            total_correct INTEGER NOT NULL DEFAULT 0,
+                            total_wrong INTEGER NOT NULL DEFAULT 0,
+                            total_points INTEGER NOT NULL DEFAULT 0,
+                            daily_quizzes INTEGER NOT NULL DEFAULT 0,
+                            daily_correct INTEGER NOT NULL DEFAULT 0,
+                            daily_wrong INTEGER NOT NULL DEFAULT 0,
+                            daily_points INTEGER NOT NULL DEFAULT 0,
+                            last_daily_reset DATE,
+                            updated_at TIMESTAMP
+                        );
+                    """))
                     db.session.commit()
 
-            if 'bug_reports' in all_tables:
-                br_cols = {c['name'] for c in inspector.get_columns('bug_reports')}
-                if 'source' not in br_cols:
-                    db.session.execute(text('ALTER TABLE bug_reports ADD COLUMN source VARCHAR(50);'))
+                if 'user_game_stats' not in all_tables:
+                    is_sqlite = 'sqlite' in str(db.engine.url)
+                    id_col = "id INTEGER PRIMARY KEY AUTOINCREMENT" if is_sqlite else "id SERIAL PRIMARY KEY"
+                    db.session.execute(text(f"""
+                        CREATE TABLE IF NOT EXISTS user_game_stats (
+                            {id_col},
+                            user_id INTEGER NOT NULL,
+                            game_id VARCHAR(50) NOT NULL,
+                            total_plays INTEGER NOT NULL DEFAULT 0,
+                            best_score INTEGER NOT NULL DEFAULT 0,
+                            total_score INTEGER NOT NULL DEFAULT 0,
+                            daily_plays INTEGER NOT NULL DEFAULT 0,
+                            daily_best_score INTEGER NOT NULL DEFAULT 0,
+                            last_daily_reset DATE,
+                            last_played_at TIMESTAMP,
+                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                            updated_at TIMESTAMP,
+                            UNIQUE(user_id, game_id)
+                        );
+                    """))
                     db.session.commit()
-        except Exception as e:
-            db.session.rollback()
-            logger.warning(f"⚠️ Column verification notice: {e}")
 
-        # Rozetleri otomatik oluştur
-        try:
-            from backend.utils.gamification import seed_quran_badges
-            seed_quran_badges(db)
-        except Exception as e:
-            logger.error(f"Failed to seed badges: {e}")
-        
-        # Kilit ekranı görsellerini otomatik çek (ilk başlangıç)
-        try:
-            from backend.services.unsplash_service import seed_initial_lock_screen_images
-            seed_initial_lock_screen_images()
-        except Exception as e:
-            logger.error(f"Failed to seed lock screen images: {e}")
+                if 'feedbacks' in all_tables:
+                    fb_cols = {c['name'] for c in inspector.get_columns('feedbacks')}
+                    if 'source' not in fb_cols:
+                        db.session.execute(text('ALTER TABLE feedbacks ADD COLUMN source VARCHAR(50);'))
+                        db.session.commit()
+
+                if 'bug_reports' in all_tables:
+                    br_cols = {c['name'] for c in inspector.get_columns('bug_reports')}
+                    if 'source' not in br_cols:
+                        db.session.execute(text('ALTER TABLE bug_reports ADD COLUMN source VARCHAR(50);'))
+                        db.session.commit()
+            except Exception as e:
+                db.session.rollback()
+                logger.warning(f"⚠️ Column verification notice: {e}")
+
+            # Rozetleri otomatik oluştur
+            try:
+                from backend.utils.gamification import seed_quran_badges
+                seed_quran_badges(db)
+            except Exception as e:
+                logger.error(f"Failed to seed badges: {e}")
+            
+            # Kilit ekranı görsellerini otomatik çek (ilk başlangıç)
+            try:
+                from backend.services.unsplash_service import seed_initial_lock_screen_images
+                seed_initial_lock_screen_images()
+            except Exception as e:
+                logger.error(f"Failed to seed lock screen images: {e}")
     
-    # Database baglanti testi
-    with app.app_context():
-        try:
-            db.engine.connect()
-            db_circuit.record_success()
-            logger.info("Database connection successful")
-        except Exception as e:
-            db_circuit.record_failure()
-            logger.error(f"Database connection failed: {e}")
-            raise
+    # Database baglanti testi (serverless ortamda ilk sorguda lazy bağlanır)
+    if not IS_SERVERLESS:
+        with app.app_context():
+            try:
+                db.engine.connect()
+                db_circuit.record_success()
+                logger.info("Database connection successful")
+            except Exception as e:
+                db_circuit.record_failure()
+                logger.error(f"Database connection failed: {e}")
+                raise
     
     # ==================== RATE LIMITING ====================
     from backend.extensions import limiter
@@ -441,12 +461,33 @@ def create_app():
             'accelerometer=(), gyroscope=(), magnetometer=()'
         )
         
-        # Cache-Control - hassas verilerin cache'lenmesini engelle
+        # Cache-Control - Salt-okunur public endpoint'lerde Edge CDN cache, hassas API'lerde no-store
         if request.path.startswith('/api/'):
-            # API yanıtları cache'lenmemeli (özellikle auth/user verileri)
-            response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-            response.headers['Pragma'] = 'no-cache'
-            response.headers['Expires'] = '0'
+            _long_cache_prefixes = (
+                '/api/locations/',
+                '/api/fikir/history/',
+                '/api/hadith/',
+                '/api/quran/translations/',
+                '/api/quran/reciters/',
+                '/api/audio/quran/reciters',
+                '/api/notification-sounds',
+            )
+            _short_cache_prefixes = (
+                '/api/announcements',
+                '/api/v2/museums',
+                '/api/lock-screens',
+                '/api/wallpapers',
+                '/api/dashboard/content',
+                '/api/weather',
+            )
+            if request.method == 'GET' and response.status_code < 400 and request.path.startswith(_long_cache_prefixes):
+                response.headers['Cache-Control'] = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'
+            elif request.method == 'GET' and response.status_code < 400 and request.path.startswith(_short_cache_prefixes):
+                response.headers['Cache-Control'] = 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600'
+            else:
+                response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+                response.headers['Pragma'] = 'no-cache'
+                response.headers['Expires'] = '0'
         
         return response
     
@@ -763,10 +804,16 @@ def create_app():
             log_func(f"[RES] {request.method:6} {path:42} | {status_icon} {status_code:3} | {elapsed_ms:>6.1f}ms")
 
         # API İsteklerini Veritabanına Kaydet (İstatistikler için) - BACKGROUND THREAD
-        # Sıkça çağrılan veya önemsiz endpoint'leri hariç tut (performans)
+        # Serverless / HF Space ücretsiz 500MB DB kotasını şişirmemek için varsayılan kapalıdır.
+        _is_cloud_free = IS_SERVERLESS or bool(os.getenv('SPACE_ID'))
+        _enable_db_req_log = os.getenv(
+            'ENABLE_DB_REQUEST_LOGGING',
+            'false' if _is_cloud_free else 'true'
+        ).lower() == 'true'
         _skip_log_suffixes = ('/statistics', '/health', '/dashboard/content')
         _should_log = (
-            request.path.startswith('/api/') 
+            _enable_db_req_log
+            and request.path.startswith('/api/') 
             and request.method != 'OPTIONS'
             and not any(request.path.endswith(s) for s in _skip_log_suffixes)
         )
@@ -1118,6 +1165,17 @@ def create_app():
         except Exception as e:
             logger.warning(f"⚠️ AI Chat blueprint could not be registered: {e}")
 
+        # OpenWeatherMap Proxy API (API key'i istemciden izole eder + Edge cache)
+        try:
+            try:
+                from routes.weather import weather_bp
+            except ImportError:
+                from backend.routes.weather import weather_bp
+            app.register_blueprint(weather_bp)
+            logger.info("✅ Weather proxy blueprint registered (/api/weather)")
+        except Exception as e:
+            logger.warning(f"⚠️ Weather proxy blueprint could not be registered: {e}")
+
         # FİKİR Mobil Uygulama Showcase & Google Play Politika Vitrini (app.fikirogrencitoplulugu.org.tr & /app)
         try:
             try:
@@ -1409,11 +1467,34 @@ def create_app():
     
     @app.route('/uploads/<path:filename>')
     def serve_uploads(filename):
-        """Upload dosyalarını sun"""
+        """Upload dosyalarını sun — R2/HF LFS dosyaları 302 imzalı CDN redirect, küçük private HF JSON dosyaları Edge-cached proxy"""
         try:
+            import mimetypes
+            from flask import redirect
+            try:
+                from backend.services.r2_storage import build_r2_url, fetch_media_bytes, get_hf_dataset_repo
+            except ImportError:
+                from services.r2_storage import build_r2_url, fetch_media_bytes, get_hf_dataset_repo
+
+            r2_url = build_r2_url(filename)
+            if r2_url:
+                return redirect(r2_url, code=302)
+
             upload_folder = app.config.get('UPLOAD_FOLDER', 'uploads')
-            logger.debug(f"📁 Serving file: {filename}")
-            return send_from_directory(upload_folder, filename)
+            local_path = os.path.join(upload_folder, filename)
+            if os.path.isfile(local_path):
+                logger.debug(f"📁 Serving file: {filename}")
+                return send_from_directory(upload_folder, filename)
+
+            if get_hf_dataset_repo():
+                raw = fetch_media_bytes(filename)
+                if raw is not None:
+                    mime, _ = mimetypes.guess_type(filename)
+                    resp = Response(raw, mimetype=mime or 'application/octet-stream')
+                    resp.headers['Cache-Control'] = 'public, max-age=3600, s-maxage=86400'
+                    return resp
+
+            return jsonify({'error': 'Dosya bulunamadı'}), 404
         except Exception as e:
             logger.error(f"File serve error: {e}")
             return jsonify({'error': 'Dosya bulunamadı'}), 404
@@ -1537,122 +1618,116 @@ def create_app():
             
             logger.info("✅ All models imported")
             
-            # Tabloları oluştur
-            db.create_all()
-            logger.info("✅ Database tables created/verified")
-            
-            # Migration'dan sonra metadata'yı yenile (graduation_status kolonu için)
-            try:
-                db.metadata.reflect(bind=db.engine, only=['user'])
-                logger.info("✅ Refreshed SQLAlchemy metadata after migration")
-            except Exception as refresh_error:
-                logger.warning(f"⚠️ Could not refresh metadata (non-critical): {refresh_error}")
-            
-            # ==================== AUTO MIGRATION ====================
-            try:
-                from sqlalchemy import text, inspect
-                inspector = inspect(db.engine)
-                existing_tables = inspector.get_table_names()
-                user_table = 'user' if 'user' in existing_tables else ('users' if 'users' in existing_tables else None)
+            if _run_startup_migrations:
+                # Tabloları oluştur
+                db.create_all()
+                logger.info("✅ Database tables created/verified")
                 
-                if user_table:
-                    cols = [c['name'] for c in inspector.get_columns(user_table)]
-                    if 'profile_image_color' not in cols:
-                         logger.info(f"🔧 [MIGRATION] Adding 'profile_image_color' to {user_table}...")
-                         try:
-                             # SQLite limitasyonları nedeniyle ADD COLUMN IF NOT EXISTS her sürümde çalışmayabilir
-                             # Bu yüzden python tarafında kontrol edip ekliyoruz
-                             db.session.execute(text(f"ALTER TABLE {user_table} ADD COLUMN profile_image_color VARCHAR(7) DEFAULT '#10B981'"))
-                             db.session.commit()
-                             logger.info("✅ [MIGRATION] Column added successfully")
-                         except Exception as e:
-                             db.session.rollback()
-                             logger.warning(f"⚠️ [MIGRATION] Failed to add column: {e}")
-
-                # event_participants tablosu için guest alanlarini ekle (geri uyumluluk)
-                if 'event_participants' in existing_tables:
-                    participant_cols = [c['name'] for c in inspector.get_columns('event_participants')]
-                    missing_participant_cols = []
-
-                    if 'guest_faculty' not in participant_cols:
-                        missing_participant_cols.append("ALTER TABLE event_participants ADD COLUMN guest_faculty VARCHAR(100)")
-                    if 'guest_suggestion' not in participant_cols:
-                        missing_participant_cols.append("ALTER TABLE event_participants ADD COLUMN guest_suggestion TEXT")
-                    if 'hear_about_us' not in participant_cols:
-                        missing_participant_cols.append("ALTER TABLE event_participants ADD COLUMN hear_about_us VARCHAR(255)")
-
-                    for stmt in missing_participant_cols:
-                        try:
-                            logger.info(f"🔧 [MIGRATION] Applying: {stmt}")
-                            db.session.execute(text(stmt))
-                            db.session.commit()
-                            logger.info("✅ [MIGRATION] Column added successfully")
-                        except Exception as e:
-                            db.session.rollback()
-                            logger.warning(f"⚠️ [MIGRATION] Failed to add column: {e}")
-
-                # api_permission tablosu için rate limit kolonları
-                if 'api_permission' in existing_tables:
-                    perm_cols = [c['name'] for c in inspector.get_columns('api_permission')]
-                    missing_perm_cols = []
-                    if 'rate_limit_per_minute' not in perm_cols:
-                        missing_perm_cols.append(
-                            "ALTER TABLE api_permission ADD COLUMN rate_limit_per_minute INTEGER NOT NULL DEFAULT 100"
-                        )
-                    if 'rate_limit_per_hour' not in perm_cols:
-                        missing_perm_cols.append(
-                            "ALTER TABLE api_permission ADD COLUMN rate_limit_per_hour INTEGER NOT NULL DEFAULT 1000"
-                        )
-                    for stmt in missing_perm_cols:
-                        try:
-                            logger.info(f"🔧 [MIGRATION] Applying: {stmt[:70]}")
-                            db.session.execute(text(stmt))
-                            db.session.commit()
-                            logger.info("✅ [MIGRATION] rate_limit column added")
-                        except Exception as e:
-                            db.session.rollback()
-                            logger.warning(f"⚠️ [MIGRATION] rate_limit column failed: {e}")
-
-                # user_stats tablosu için daily_ai_chat_count kolonu
-                if 'user_stats' in existing_tables:
-                    stats_cols = [c['name'] for c in inspector.get_columns('user_stats')]
-                    if 'daily_ai_chat_count' not in stats_cols:
-                        logger.info("🔧 [MIGRATION] Adding 'daily_ai_chat_count' to user_stats...")
-                        try:
-                            db.session.execute(text("ALTER TABLE user_stats ADD COLUMN daily_ai_chat_count INTEGER DEFAULT 0"))
-                            db.session.commit()
-                            logger.info("✅ [MIGRATION] 'daily_ai_chat_count' column added successfully")
-                        except Exception as e:
-                            db.session.rollback()
-                            logger.warning(f"⚠️ [MIGRATION] Failed to add 'daily_ai_chat_count' column: {e}")
-
-            except Exception as mig_error:
-                logger.warning(f"⚠️ [MIGRATION] Auto-migration check failed: {mig_error}")
-            
-            # Super admin kontrolü
-            super_admin_email = app.config.get('SUPER_ADMIN_EMAIL')
-            
-            if super_admin_email:
+                # Migration'dan sonra metadata'yı yenile (graduation_status kolonu için)
                 try:
-                    admin = User.query.filter_by(email=super_admin_email).first()
-                    if admin:
-                        if admin.role != 'super_admin':
-                            admin.role = 'super_admin'
-                            db.session.commit()
-                            logger.info(f"✅ Super admin updated: {super_admin_email}")
+                    db.metadata.reflect(bind=db.engine, only=['user'])
+                    logger.info("✅ Refreshed SQLAlchemy metadata after migration")
+                except Exception as refresh_error:
+                    logger.warning(f"⚠️ Could not refresh metadata (non-critical): {refresh_error}")
+                
+                # ==================== AUTO MIGRATION ====================
+                try:
+                    from sqlalchemy import text, inspect
+                    inspector = inspect(db.engine)
+                    existing_tables = inspector.get_table_names()
+                    user_table = 'user' if 'user' in existing_tables else ('users' if 'users' in existing_tables else None)
+                    
+                    if user_table:
+                        cols = [c['name'] for c in inspector.get_columns(user_table)]
+                        if 'profile_image_color' not in cols:
+                             logger.info(f"🔧 [MIGRATION] Adding 'profile_image_color' to {user_table}...")
+                             try:
+                                 db.session.execute(text(f"ALTER TABLE {user_table} ADD COLUMN profile_image_color VARCHAR(7) DEFAULT '#10B981'"))
+                                 db.session.commit()
+                                 logger.info("✅ [MIGRATION] Column added successfully")
+                             except Exception as e:
+                                 db.session.rollback()
+                                 logger.warning(f"⚠️ [MIGRATION] Failed to add column: {e}")
+
+                    if 'event_participants' in existing_tables:
+                        participant_cols = [c['name'] for c in inspector.get_columns('event_participants')]
+                        missing_participant_cols = []
+
+                        if 'guest_faculty' not in participant_cols:
+                            missing_participant_cols.append("ALTER TABLE event_participants ADD COLUMN guest_faculty VARCHAR(100)")
+                        if 'guest_suggestion' not in participant_cols:
+                            missing_participant_cols.append("ALTER TABLE event_participants ADD COLUMN guest_suggestion TEXT")
+                        if 'hear_about_us' not in participant_cols:
+                            missing_participant_cols.append("ALTER TABLE event_participants ADD COLUMN hear_about_us VARCHAR(255)")
+
+                        for stmt in missing_participant_cols:
+                            try:
+                                logger.info(f"🔧 [MIGRATION] Applying: {stmt}")
+                                db.session.execute(text(stmt))
+                                db.session.commit()
+                                logger.info("✅ [MIGRATION] Column added successfully")
+                            except Exception as e:
+                                db.session.rollback()
+                                logger.warning(f"⚠️ [MIGRATION] Failed to add column: {e}")
+
+                    if 'api_permission' in existing_tables:
+                        perm_cols = [c['name'] for c in inspector.get_columns('api_permission')]
+                        missing_perm_cols = []
+                        if 'rate_limit_per_minute' not in perm_cols:
+                            missing_perm_cols.append(
+                                "ALTER TABLE api_permission ADD COLUMN rate_limit_per_minute INTEGER NOT NULL DEFAULT 100"
+                            )
+                        if 'rate_limit_per_hour' not in perm_cols:
+                            missing_perm_cols.append(
+                                "ALTER TABLE api_permission ADD COLUMN rate_limit_per_hour INTEGER NOT NULL DEFAULT 1000"
+                            )
+                        for stmt in missing_perm_cols:
+                            try:
+                                logger.info(f"🔧 [MIGRATION] Applying: {stmt[:70]}")
+                                db.session.execute(text(stmt))
+                                db.session.commit()
+                                logger.info("✅ [MIGRATION] rate_limit column added")
+                            except Exception as e:
+                                db.session.rollback()
+                                logger.warning(f"⚠️ [MIGRATION] rate_limit column failed: {e}")
+
+                    if 'user_stats' in existing_tables:
+                        stats_cols = [c['name'] for c in inspector.get_columns('user_stats')]
+                        if 'daily_ai_chat_count' not in stats_cols:
+                            logger.info("🔧 [MIGRATION] Adding 'daily_ai_chat_count' to user_stats...")
+                            try:
+                                db.session.execute(text("ALTER TABLE user_stats ADD COLUMN daily_ai_chat_count INTEGER DEFAULT 0"))
+                                db.session.commit()
+                                logger.info("✅ [MIGRATION] 'daily_ai_chat_count' column added successfully")
+                            except Exception as e:
+                                db.session.rollback()
+                                logger.warning(f"⚠️ [MIGRATION] Failed to add 'daily_ai_chat_count' column: {e}")
+
+                except Exception as mig_error:
+                    logger.warning(f"⚠️ [MIGRATION] Auto-migration check failed: {mig_error}")
+                
+                # Super admin kontrolü
+                super_admin_email = app.config.get('SUPER_ADMIN_EMAIL')
+                
+                if super_admin_email:
+                    try:
+                        admin = User.query.filter_by(email=super_admin_email).first()
+                        if admin:
+                            if admin.role != 'super_admin':
+                                admin.role = 'super_admin'
+                                db.session.commit()
+                                logger.info(f"✅ Super admin updated: {super_admin_email}")
+                            else:
+                                logger.info(f"✅ Super admin exists: {super_admin_email}")
                         else:
-                            logger.info(f"✅ Super admin exists: {super_admin_email}")
-                    else:
-                        logger.warning(f"⚠️ Super admin user not found: {super_admin_email}")
-                except Exception as admin_error:
-                    # Roll back the failed transaction to prevent subsequent queries from failing
-                    db.session.rollback()
-                    # Eğer graduation_status kolonu yoksa, migration henüz tamamlanmamış olabilir
-                    error_str = str(admin_error).lower()
-                    if 'graduation_status' in error_str:
-                        logger.warning(f"⚠️ Super admin check skipped - migration may be in progress: {admin_error}")
-                    else:
-                        logger.error(f"❌ Super admin check error: {admin_error}")
+                            logger.warning(f"⚠️ Super admin user not found: {super_admin_email}")
+                    except Exception as admin_error:
+                        db.session.rollback()
+                        error_str = str(admin_error).lower()
+                        if 'graduation_status' in error_str:
+                            logger.warning(f"⚠️ Super admin check skipped - migration may be in progress: {admin_error}")
+                        else:
+                            logger.error(f"❌ Super admin check error: {admin_error}")
             
         except Exception as e:
             # Roll back any failed transaction to clean up the session
@@ -1673,40 +1748,37 @@ def create_app():
     logger.info("✅ FLASK APP READY")
     logger.info("="*80)
     
-    # ==================== EVENT REMINDER SCHEDULER ====================
-    # Etkinlik hatırlatma e-posta scheduler'ını başlat
-    try:
-        from backend.services.event_reminder_service import start_reminder_scheduler
-        start_reminder_scheduler(app)
-    except Exception as e:
-        logger.warning(f"⚠️ Event reminder scheduler could not start: {e}")
-    
-    # ==================== MAIN SCHEDULER ====================
-    # Ana scheduler'ı başlat (Diyanet senkronizasyonu, rutin hatırlatmaları vb.)
-    try:
-        from backend.services.scheduler_service import init_scheduler
-        init_scheduler(app)
-        logger.info("✅ Main scheduler started successfully")
-    except Exception as e:
-        logger.warning(f"⚠️ Main scheduler could not start: {e}")
-    
-    # ==================== CACHE CLEANUP SCHEDULER ====================
-    # Her 5 dakikada expire olmus cache entry'lerini temizle (bellek tasarrufu)
-    import threading
-    def _cache_cleanup_loop():
-        import time
-        while True:
-            time.sleep(300)  # 5 dakika
-            try:
-                cleaned = cache.cleanup()
-                if cleaned > 0:
-                    logger.debug(f"[CACHE] {cleaned} expired entry temizlendi")
-            except Exception as e:
-                logger.warning(f"[CACHE] Cleanup hatasi: {e}")
-    
-    cleanup_thread = threading.Thread(target=_cache_cleanup_loop, daemon=True)
-    cleanup_thread.start()
-    logger.info("Cache cleanup scheduler baslatildi (5dk aralik)")
+    # ==================== BACKGROUND SCHEDULERS (LOCAL/VPS ONLY) ====================
+    # Serverless ortamda arka plan thread/APScheduler başlatılmaz.
+    if not IS_SERVERLESS:
+        try:
+            from backend.services.event_reminder_service import start_reminder_scheduler
+            start_reminder_scheduler(app)
+        except Exception as e:
+            logger.warning(f"⚠️ Event reminder scheduler could not start: {e}")
+        
+        try:
+            from backend.services.scheduler_service import init_scheduler
+            init_scheduler(app)
+            logger.info("✅ Main scheduler started successfully")
+        except Exception as e:
+            logger.warning(f"⚠️ Main scheduler could not start: {e}")
+        
+        import threading
+        def _cache_cleanup_loop():
+            import time
+            while True:
+                time.sleep(300)  # 5 dakika
+                try:
+                    cleaned = cache.cleanup()
+                    if cleaned > 0:
+                        logger.debug(f"[CACHE] {cleaned} expired entry temizlendi")
+                except Exception as e:
+                    logger.warning(f"[CACHE] Cleanup hatasi: {e}")
+        
+        cleanup_thread = threading.Thread(target=_cache_cleanup_loop, daemon=True)
+        cleanup_thread.start()
+        logger.info("Cache cleanup scheduler baslatildi (5dk aralik)")
     
     return app
 

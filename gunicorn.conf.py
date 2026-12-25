@@ -48,8 +48,13 @@ import subprocess
 _bot_process = None
 
 def on_starting(server):
-    """Gunicorn master süreci ayağa kalktığında Telegram botunu otomatik başlat"""
+    """Gunicorn master süreci ayağa kalktığında Telegram botunu (etkinse) otomatik başlat"""
     global _bot_process
+    _default_enable = "false" if os.getenv("SPACE_ID") else "true"
+    if os.getenv("ENABLE_TELEGRAM_BOT", _default_enable).lower() != "true":
+        server.log.info("ℹ [TELEGRAM BOT] ENABLE_TELEGRAM_BOT=false, bot başlatılmadı.")
+        return
+
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     bot_script = os.path.join(BASE_DIR, "scripts", "quran_telegram_bot.py")
 

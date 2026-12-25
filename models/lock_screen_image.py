@@ -36,10 +36,12 @@ class LockScreenImage(db.Model):
     
     def to_dict(self):
         """JSON serialization için"""
+        from backend.services.r2_storage import build_public_static_url
+        url = build_public_static_url(f'lock_screens/{self.filename}') or f'/uploads/lock_screens/{self.filename}'
         return {
             'id': self.id,
             'filename': self.filename,
-            'url': f'/uploads/lock_screens/{self.filename}',
+            'url': url,
             'original_url': self.original_url,
             'unsplash_id': self.unsplash_id,
             'category': self.category,

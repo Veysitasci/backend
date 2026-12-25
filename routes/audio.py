@@ -156,6 +156,15 @@ def serve_quran_audio(user, filename, reciter=None):
         
         # Dosya var mı kontrol et - Path traversal önleme (formatlı güvenli dosya adı)
         safe_filename = f"{sure_num:03d}.mp3"
+
+        # Cloudflare R2 yapılandırıldıysa doğrudan R2 CDN'e yönlendir ($0 egress)
+        from backend.services.r2_storage import build_r2_url
+        r2_audio_url = build_r2_url(f"quran-audio/full_audio/{safe_filename}")
+        if r2_audio_url:
+            if request.args.get('format') == 'json' or request.headers.get('Accept') == 'application/json':
+                return jsonify({'url': r2_audio_url, 'redirect_url': r2_audio_url, 'source': 'r2'})
+            return redirect(r2_audio_url, code=302)
+
         file_path = os.path.join(AUDIO_FOLDER, safe_filename)
         if not os.path.exists(file_path):
             # Yerel dosya bulunamazsa varsayılan Mishary Alafasy CDN fallback
@@ -351,6 +360,14 @@ def serve_ayet_audio(user, sure_no, ayet_no):
         sure_padded = f"{sure_num:03d}"
         ayet_padded = f"{ayet_num:03d}"
         safe_filename = f"{ayet_padded}.mp3"
+
+        # Cloudflare R2 yapılandırıldıysa doğrudan R2 CDN'e yönlendir ($0 egress)
+        from backend.services.r2_storage import build_r2_url
+        r2_ayet_url = build_r2_url(f"quran-audio/timing_audio/{sure_padded}/{safe_filename}")
+        if r2_ayet_url:
+            if request.args.get('format') == 'json' or request.headers.get('Accept') == 'application/json':
+                return jsonify({'url': r2_ayet_url, 'redirect_url': r2_ayet_url, 'source': 'r2'})
+            return redirect(r2_ayet_url, code=302)
         
         # Sure klasörü
         sure_folder = os.path.join(AYET_AUDIO_FOLDER, sure_padded)

@@ -1,15 +1,15 @@
-name: Keep Alive Supabase & Backend
+name: Keep Alive HF Space & Database (24/7)
 
 on:
   schedule:
-    # Her 4 günde bir gece 04:00 UTC (Türkiye Saati: 07:00) çalışır
-    # (Supabase 7 günde uykuya geçtiği için 4 gün güvenli aralıktır)
-    - cron: '0 4 */4 * *'
-  workflow_dispatch: # GitHub Actions arayüzünden manuel tetiklemek için
+    # Her 12 saatte bir çalışır (00:00 ve 12:00 UTC)
+    # Hugging Face Spaces 48 saat hareketsizlikte uyuduğu için 12 saatlik aralıkla 7/24 uyanık kalır.
+    - cron: '0 */12 * * *'
+  workflow_dispatch: # Manuel tetikleme
 
 jobs:
   keep_alive_ping:
-    name: Ping Keep-Alive Endpoint
+    name: Ping Keep-Alive & Health Endpoints
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -18,35 +18,40 @@ jobs:
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
           KEEP_ALIVE_SECRET: ${{ secrets.KEEP_ALIVE_SECRET }}
+          HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}
         run: |
-          if [ -z "$BACKEND_URL" ] || [ -z "$KEEP_ALIVE_SECRET" ]; then
-            echo "❌ HATA: 'BACKEND_URL' veya 'KEEP_ALIVE_SECRET' GitHub Secrets içinde tanımlanmamış!"
-            echo "Lütfen GitHub Repository -> Settings -> Secrets and variables -> Actions bölümünden ekleyin."
+          if [ -z "$BACKEND_URL" ]; then
+            echo "❌ HATA: 'BACKEND_URL' GitHub Secrets içinde tanımlanmamış!"
             exit 1
           fi
 
-          # URL sonundaki eğik çizgiyi temizle
-          TARGET_URL="${BACKEND_URL%/}/api/system/keep-alive"
+          BASE="${BACKEND_URL%/}"
+          AUTH_ARGS=()
+          if [ -n "$HF_SPACE_TOKEN" ]; then
+            AUTH_ARGS=(-H "Authorization: Bearer $HF_SPACE_TOKEN")
+          fi
 
-          echo "🚀 Keep-alive isteği gönderiliyor: $TARGET_URL"
+          # 1) Lightweight health ping (wakes/refreshes HF Space container)
+          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "${AUTH_ARGS[@]}" "$BASE/api/health")
+          echo "🩺 /api/health -> HTTP $HEALTH_STATUS"
 
-          RESPONSE=$(curl -s -S -X GET "$TARGET_URL" \
-            -H "X-Keep-Alive-Key: $KEEP_ALIVE_SECRET" \
-            -H "X-App-Client: FIKIR-Keep-Alive" \
-            -H "User-Agent: GitHubActions-KeepAlive/1.0" \
-            -w "\nHTTP_STATUS:%{http_code}")
+          # 2) Keep-alive endpoint (also touches Neon/Supabase DB if KEEP_ALIVE_SECRET is set)
+          if [ -n "$KEEP_ALIVE_SECRET" ]; then
+            RESPONSE=$(curl -s -S -X GET "$BASE/api/system/keep-alive" \
+              "${AUTH_ARGS[@]}" \
+              -H "X-Keep-Alive-Key: $KEEP_ALIVE_SECRET" \
+              -H "X-App-Client: FIKIR-Keep-Alive" \
+              -H "User-Agent: GitHubActions-KeepAlive/1.0" \
+              -w "\nHTTP_STATUS:%{http_code}")
 
-          HTTP_BODY=$(echo "$RESPONSE" | sed -e '$d')
-          HTTP_STATUS=$(echo "$RESPONSE" | tail -n 1 | cut -d':' -f2)
-
-          echo "----------------------------------------"
-          echo "HTTP Durum Kodu: $HTTP_STATUS"
-          echo "Sunucu Yanıtı  : $HTTP_BODY"
-          echo "----------------------------------------"
-
-          if [ "$HTTP_STATUS" -eq 200 ]; then
-            echo "✅ BAŞARILI: Backend ve Supabase veritabanı aktif tutuldu!"
-          else
-            echo "❌ BAŞARISIZ: İstek $HTTP_STATUS kodu ile reddedildi."
+            HTTP_BODY=$(echo "$RESPONSE" | sed -e '$d')
+            HTTP_STATUS=$(echo "$RESPONSE" | tail -n 1 | cut -d':' -f2)
+            echo "🚀 /api/system/keep-alive -> HTTP $HTTP_STATUS | $HTTP_BODY"
+            if [ "$HTTP_STATUS" -ne 200 ] && [ "$HEALTH_STATUS" -ne 200 ]; then
+              exit 1
+            fi
+          elif [ "$HEALTH_STATUS" -ne 200 ]; then
             exit 1
           fi
+
+          echo "✅ BAŞARILI: HF Space ve veritabanı 7/24 aktif tutuldu!"

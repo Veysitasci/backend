@@ -1,0 +1,46 @@
+# Render Free Blueprint ($0/mo, No Credit Card Required, 750 free hours/month)
+# Connects to existing Supabase PostgreSQL (DATABASE_URL) + Hugging Face Dataset (veysitasci/backend-uploads)
+services:
+  - type: web
+    name: fikir-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PORT
+        value: "7860"
+      - key: GUNICORN_WORKERS
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "4"
+      - key: USE_SQLITE
+        value: "false"
+      - key: HF_DATASET_REPO
+        value: veysitasci/backend-uploads
+      - key: HF_DATASET_PUBLIC
+        value: "false"
+      - key: ENABLE_DB_REQUEST_LOGGING
+        value: "false"
+      - key: ENABLE_TELEGRAM_BOT
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: APP_SECRET_KEY
+        sync: false
+      - key: APP_TOKEN
+        sync: false
+      - key: KEEP_ALIVE_SECRET
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
