@@ -28,6 +28,9 @@ SMALL_FOLDERS = [
     "tarih",
     "content",
 ]
+ROOT_FILES = [
+    "sehirler_ilceler_kod.json",
+]
 LARGE_FOLDERS = [
     "quran-audio",
     "tefsir",
@@ -67,6 +70,19 @@ def main():
                 commit_message=f"Upload unpacked {folder}/ for serverless CDN streaming",
             )
             print(f"   [OK] {folder}/ uploaded")
+        for filename in ROOT_FILES:
+            src_file = UPLOADS_DIR / filename
+            if not src_file.is_file():
+                continue
+            print(f"-> Uploading {filename} to {args.repo} ...")
+            api.upload_file(
+                path_or_fileobj=str(src_file),
+                path_in_repo=filename,
+                repo_id=args.repo,
+                repo_type="dataset",
+                commit_message=f"Upload unpacked {filename} for serverless/Docker runtime",
+            )
+            print(f"   [OK] {filename} uploaded")
 
     if args.audio or args.all:
         targets = ["quran-audio"] if (args.audio and not args.all) else LARGE_FOLDERS

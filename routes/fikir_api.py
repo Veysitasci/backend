@@ -2544,15 +2544,10 @@ def api_prayer_cities(user):
       GET /api/fikir/prayer/cities?search=kara
     """
     try:
-        base      = _get_base_dir()
-        from backend.services.diyanet_scraper import _normalize as _norm_city
-        city_file = os.path.join(base, 'uploads', 'sehirler_ilceler_kod.json')
-        if not os.path.exists(city_file):
+        from backend.services.diyanet_scraper import _normalize as _norm_city, load_tr_cities_json
+        city_data = load_tr_cities_json()
+        if not city_data:
             return _error_response('Şehir verisi bulunamadı.', 404)
-
-        import json as _json
-        with open(city_file, 'r', encoding='utf-8') as f:
-            city_data = _json.load(f)
 
         city_filter  = request.args.get('city',   '').strip().lower()
         search_query = request.args.get('search', '').strip().lower()

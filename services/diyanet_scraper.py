@@ -30,12 +30,61 @@ logger = logging.getLogger(__name__)
 BASE_DIR        = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CITY_CODES_FILE = os.path.join(BASE_DIR, "uploads", "sehirler_ilceler_kod.json")
 
-try:
-    with open(CITY_CODES_FILE, "r", encoding="utf-8") as f:
-        TR_CITIES_JSON = json.load(f)
-except Exception as e:
-    logger.error(f"Diyanet city codes JSON yüklenemedi: {e}")
-    TR_CITIES_JSON = {}
+TR_CITIES_JSON = {}
+_DISTRICT_TO_PROVINCE = {}
+
+
+def _rebuild_district_index():
+    _DISTRICT_TO_PROVINCE.clear()
+    for _prov, _dists in TR_CITIES_JSON.items():
+        if isinstance(_dists, dict):
+            for _dist, _code in _dists.items():
+                _DISTRICT_TO_PROVINCE[_dist] = (_prov, _code)
+        elif isinstance(_dists, int):
+            _DISTRICT_TO_PROVINCE[_prov] = (_prov, _dists)
+
+
+def load_tr_cities_json(force_remote: bool = False) -> dict:
+    """Load Diyanet city codes from local uploads/ or autonomously fetch from Hugging Face/R2 CDN."""
+    global TR_CITIES_JSON
+    if TR_CITIES_JSON and not force_remote:
+        return TR_CITIES_JSON
+
+    if os.path.isfile(CITY_CODES_FILE) and not force_remote:
+        try:
+            with open(CITY_CODES_FILE, "r", encoding="utf-8") as f:
+                TR_CITIES_JSON = json.load(f)
+            _rebuild_district_index()
+            return TR_CITIES_JSON
+        except Exception as e:
+            logger.error(f"Diyanet city codes JSON yerel okuma hatası: {e}")
+
+    try:
+        try:
+            from backend.services.r2_storage import fetch_media_bytes
+        except ImportError:
+            from services.r2_storage import fetch_media_bytes
+
+        raw = fetch_media_bytes("sehirler_ilceler_kod.json")
+        if raw:
+            TR_CITIES_JSON = json.loads(raw.decode("utf-8"))
+            _rebuild_district_index()
+            try:
+                os.makedirs(os.path.dirname(CITY_CODES_FILE), exist_ok=True)
+                with open(CITY_CODES_FILE, "wb") as f:
+                    f.write(raw)
+            except Exception:
+                pass
+            logger.info(f"✅ Diyanet city codes JSON Hugging Face/CDN üzerinden yüklendi ({len(TR_CITIES_JSON)} il)")
+            return TR_CITIES_JSON
+    except Exception as e:
+        logger.error(f"Diyanet city codes JSON uzak kaynaktan yüklenemedi: {e}")
+
+    logger.error(f"Diyanet city codes JSON yüklenemedi: {CITY_CODES_FILE} yerel veya uzak depoda bulunamadı")
+    return TR_CITIES_JSON
+
+
+load_tr_cities_json()
 
 # ─── Sabitler ────────────────────────────────────────────────────────────────
 
@@ -70,16 +119,9 @@ def _normalize(name: str) -> str:
     tr_map = str.maketrans("ışğüöçâîûôêİIŞĞÜÖÇÂÎÛÔÊ", "isguocaiuoeIISGUOCAIUOE")
     return name.lower().translate(tr_map)
 
-# Inverse index: district -> (province, code)
-_DISTRICT_TO_PROVINCE = {}
-for _prov, _dists in TR_CITIES_JSON.items():
-    if isinstance(_dists, dict):
-        for _dist, _code in _dists.items():
-            _DISTRICT_TO_PROVINCE[_dist] = (_prov, _code)
-    elif isinstance(_dists, int):
-        _DISTRICT_TO_PROVINCE[_prov] = (_prov, _dists)
-
 def _get_city_kod(city_name: str, district_name: str = None):
+    if not TR_CITIES_JSON:
+        load_tr_cities_json()
     city_key = _normalize(city_name)
     city_data = TR_CITIES_JSON.get(city_key)
 

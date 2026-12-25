@@ -288,7 +288,7 @@ def init_scheduler(app):
             func=initial_prayer_times_sync,
             args=[app],
             trigger="date",
-            run_date=datetime.now() + timedelta(seconds=30),
+            run_date=datetime.now(scheduler.timezone) + timedelta(seconds=30),
             id='initial_prayer_sync_job',
             name='İlk Başlatma Namaz Vakitleri',
             replace_existing=True
