@@ -5,19 +5,18 @@
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
 
-  <!-- Telegram WebApp SDK for in-app modal support -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Cloudflare Turnstile Explicit Script -->
-  <script id="cloudflare-turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <!-- Telegram WebApp SDK (non-blocking) -->
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 
-  <!-- Preconnect & DNS-Prefetch for High Performance -->
-  <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin />
+  <!-- Preconnect only for active external origins -->
   <link rel="dns-prefetch" href="https://challenges.cloudflare.com" />
-  <link rel="preconnect" href="https://api.fikirogrencitoplulugu.org.tr" crossorigin />
-  <link rel="dns-prefetch" href="https://api.fikirogrencitoplulugu.org.tr" />
-  <link rel="preconnect" href="https://accounts.google.com" crossorigin />
   <link rel="dns-prefetch" href="https://accounts.google.com" />
 
   <!-- Favicon & Icons Core -->
@@ -248,27 +247,26 @@
   }
   </script>
 
-  <!-- Google Identity Services -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script type="module" crossorigin src="/assets/index-BDvqM8fY.js"></script>
+  <!-- Google Identity Services loaded lazily inside AuthContext when needed -->
+  <script type="module" crossorigin src="/assets/index-WAW-YKGd.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-COnpUsM8.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-BRRDAacj.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-charts-Hj4_5vrX.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-react-CqLl021S.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BfDAcsxo.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-DhxCMdFz.js">
-  <link rel="modulepreload" crossorigin href="/assets/quran-api-icon-BM5QCO_7.js">
-  <link rel="modulepreload" crossorigin href="/assets/LanguageContext-DmwiDLvJ.js">
-  <link rel="modulepreload" crossorigin href="/assets/ThemeContext-D6YRPttZ.js">
-  <link rel="modulepreload" crossorigin href="/assets/KeyboardShortcuts-DGldTUjk.js">
-  <link rel="modulepreload" crossorigin href="/assets/Motion-HvsPqgvY.js">
-  <link rel="modulepreload" crossorigin href="/assets/ToastContext-D7qLxPTo.js">
-  <link rel="modulepreload" crossorigin href="/assets/api-D0MxFY_L.js">
-  <link rel="modulepreload" crossorigin href="/assets/quranData-CP9DHTEE.js">
-  <link rel="modulepreload" crossorigin href="/assets/AudioPlayerContext-CT9yHZKG.js">
-  <link rel="modulepreload" crossorigin href="/assets/AuthContext-Cf-T3-Cn.js">
-  <link rel="modulepreload" crossorigin href="/assets/ModalContext-DnjGHUcH.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-Cw0eGdHK.css">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-react-DdCRHhrr.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DwgCHA-t.js">
+  <link rel="modulepreload" crossorigin href="/assets/index.esm-DA9rGag7.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-v-_Ln0dR.js">
+  <link rel="modulepreload" crossorigin href="/assets/LanguageContext-BrkukEO_.js">
+  <link rel="modulepreload" crossorigin href="/assets/ThemeContext-DcC43yZW.js">
+  <link rel="modulepreload" crossorigin href="/assets/KeyboardShortcuts-BTuaDZ4h.js">
+  <link rel="modulepreload" crossorigin href="/assets/Motion-aNPeip_g.js">
+  <link rel="modulepreload" crossorigin href="/assets/QuranBrandLogo-Bi4N0hC9.js">
+  <link rel="modulepreload" crossorigin href="/assets/ToastContext-Dz9DWz5q.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-http-C1R6sutg.js">
+  <link rel="modulepreload" crossorigin href="/assets/api-pKiNq9Oc.js">
+  <link rel="modulepreload" crossorigin href="/assets/quranData-D0usb7tG.js">
+  <link rel="modulepreload" crossorigin href="/assets/AudioPlayerContext-sbNoP34_.js">
+  <link rel="modulepreload" crossorigin href="/assets/AuthContext-C-rGRMIG.js">
+  <link rel="modulepreload" crossorigin href="/assets/ModalContext-Bl-er6yN.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-rqvloryu.css">
 </head>
 
 <body>
