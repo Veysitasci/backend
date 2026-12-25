@@ -1,1 +1,0 @@
-var e=`/assets/quran-api-icon-CvODA-CZ.png`;export{e as t};

@@ -1,0 +1,1 @@
+var e=`/assets/quran-api-icon-BVifNJW2.png`;export{e as t};
