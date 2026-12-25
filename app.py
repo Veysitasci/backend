@@ -112,6 +112,11 @@ def create_app():
     # Veritabanı tablolarını oluştur (serverless cold start'ta atlanır, tek seferlik migration script'iyle çalışır)
     if _run_startup_migrations:
         with app.app_context():
+            # Modelleri db.create_all() öncesinde yükle (aksi halde ilk kurulumda badge/lock_screen_image tablosu bulunamaz)
+            try:
+                from backend.models import user as _m_user, event as _m_event, lock_screen_image as _m_ls  # noqa: F401
+            except Exception:
+                pass
             db.create_all()
             
             # Check and add Telegram & OAuth columns if they don't exist
