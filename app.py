@@ -580,6 +580,9 @@ def create_app():
         'http://localhost:5175',
         'http://127.0.0.1:5175',
     ]
+    _render_ext_origin = (os.getenv('RENDER_EXTERNAL_URL') or '').strip().rstrip('/')
+    if _render_ext_origin and _render_ext_origin not in ALLOWED_WEB_ORIGINS:
+        ALLOWED_WEB_ORIGINS.append(_render_ext_origin)
     
     @app.before_request
     def security_check():

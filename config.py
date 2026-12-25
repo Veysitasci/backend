@@ -132,10 +132,10 @@ class Config:
     MAIL_MAX_EMAILS = 100
     
     # ==================== URLS ====================
-    # Backend API URL
-    BASE_URL = os.getenv('BASE_URL', 'https://web-production-5a65.up.railway.app')
+    # Backend API URL (Render Free domaini yoksa RENDER_EXTERNAL_URL otomatik kullanılır)
+    BASE_URL = os.getenv('BASE_URL') or os.getenv('RENDER_EXTERNAL_URL') or 'https://fikir-backend.onrender.com'
     # Frontend/Web URL (email linkleri için)
-    FRONTEND_URL = os.getenv('FRONTEND_URL', 'https://fikirogrencitoplulugu.org.tr')
+    FRONTEND_URL = os.getenv('FRONTEND_URL') or os.getenv('RENDER_EXTERNAL_URL') or 'https://fikirogrencitoplulugu.org.tr'
     
     # ==================== CORS ====================
     # NOT: Mobil uygulamalar için origin yoktur, bu yüzden CORS sadece web için geçerlidir
@@ -165,6 +165,9 @@ class Config:
         ]
         if frontend_url and frontend_url not in ALLOWED_ORIGINS:
             ALLOWED_ORIGINS.append(frontend_url)
+        render_ext_url = (os.getenv('RENDER_EXTERNAL_URL') or '').strip().rstrip('/')
+        if render_ext_url and render_ext_url not in ALLOWED_ORIGINS:
+            ALLOWED_ORIGINS.append(render_ext_url)
     else:
         ALLOWED_ORIGINS = [o.strip() for o in ALLOWED_ORIGINS_STR.split(',') if o.strip()]
     
