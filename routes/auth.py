@@ -11,7 +11,7 @@ from flask import Blueprint, request, jsonify, current_app, redirect
 
 # Import'ları backend klasöründen çalıştırıldığında relative yap
 # Absolute import - tüm dosyalar backend.extensions kullanmalı
-from backend.extensions import db, generate_token, limiter, auth_limit, sensitive_limit
+from backend.extensions import db, generate_token, limiter, auth_limit, verify_limit, sensitive_limit
 from backend.models.user import User, UserStats
 from backend.utils.helpers import is_strong_password
 from backend.services.email_service import send_verification_email, send_password_reset_email, send_verification_link_email, send_new_device_login_email
@@ -29,13 +29,13 @@ import re
 import os
 import secrets
 import random
+import hmac
 import ipaddress
 from typing import Dict
 
 logger = logging.getLogger(__name__)
 
 # Email verification code cache (in-memory, production'da Redis kullanılmalı)
-verification_code_cache: Dict[str, Dict] = {}
 
 
 def resolve_client_ip(req) -> str:
@@ -249,23 +249,57 @@ def debug_token_check():
 
 def generate_verification_code() -> str:
     """6 haneli doğrulama kodu oluştur"""
-    return str(random.randint(100000, 999999))
+    return str(secrets.randbelow(900000) + 100000)
 
 
-def store_verification_code(email: str, code: str, user_id: int = None) -> None:
-    """Doğrulama kodunu kaydet (3 dakika geçerli)"""
-    expiry = datetime.now(timezone.utc) + timedelta(minutes=3)
-    verification_code_cache[email.lower()] = {
-        'code': code,
-        'expiry': expiry,
-        'user_id': user_id
-    }
-    logger.info(f'[VERIFY] Doğrulama kodu oluşturuldu - Email: {email}, Süre: 3 dakika')
+# Gönderilen e-posta "24 saat geçerlidir" der; tahmin denemeleri ayrıca sınırlıdır
+VERIFICATION_CODE_MINUTES = 24 * 60
+# Art arda isteklerde aynı kod gider; kullanıcı hangi e-postayı açarsa açsın kod çalışır
+VERIFICATION_REUSE_MINUTES = 60
+VERIFICATION_MAX_ATTEMPTS = 5
 
 
-def get_verification_code(email: str) -> Dict:
-    """Doğrulama kodunu getir"""
-    return verification_code_cache.get(email.lower())
+def _user_by_email(email: str):
+    """Hesabı e-postasıyla bulur; büyük/küçük harf farkı önemsizdir"""
+    clean = str(email).strip()
+    return (User.query.filter_by(email=clean).first()
+            or User.query.filter(db.func.lower(User.email) == clean.lower()).first())
+
+
+def _verification_rows(email: str, kind: str = 'email_verify'):
+    from backend.models.user import TemporaryCode
+    return TemporaryCode.query.filter_by(identifier=email.strip().lower(), type=kind)
+
+
+def store_verification_code(email: str, code: str) -> None:
+    """Doğrulama kodunu veritabanına kaydet; sunucu yeniden başlasa da geçerli kalır"""
+    from backend.models.user import TemporaryCode
+    _clear_verification_code(email)
+    db.session.add(TemporaryCode(
+        identifier=email.strip().lower(),
+        code=code,
+        type='email_verify',
+        expires_at=datetime.utcnow() + timedelta(minutes=VERIFICATION_CODE_MINUTES),
+    ))
+    db.session.commit()
+    logger.info(f'[VERIFY] Doğrulama kodu oluşturuldu - Email: {email}, Süre: {VERIFICATION_CODE_MINUTES} dakika')
+
+
+def issue_verification_code(email: str) -> str:
+    """Yakında gönderilmiş geçerli kodu, yoksa yeni üretilen kodu döndürür"""
+    from backend.models.user import TemporaryCode
+    fresh_until = datetime.utcnow() + timedelta(minutes=VERIFICATION_CODE_MINUTES - VERIFICATION_REUSE_MINUTES)
+    current = _verification_rows(email).order_by(TemporaryCode.id.desc()).first()
+    if current and current.expires_at > fresh_until:
+        return current.code
+    code = generate_verification_code()
+    store_verification_code(email, code)
+    return code
+
+
+def _clear_verification_code(email: str) -> None:
+    _verification_rows(email).delete()
+    _verification_rows(email, 'email_verify_fail').delete()
 
 
 def verify_email_code(email: str, code: str) -> tuple:
@@ -273,26 +307,36 @@ def verify_email_code(email: str, code: str) -> tuple:
     Email doğrulama kodunu kontrol et
     Returns: (is_valid: bool, user_id: int or None, message: str)
     """
-    cached = verification_code_cache.get(email.lower())
-    
+    from backend.models.user import TemporaryCode
+    cached = _verification_rows(email).order_by(TemporaryCode.id.desc()).first()
+
     if not cached:
         logger.warning(f'[VERIFY] Kod bulunamadı - Email: {email}')
         return False, None, "Doğrulama kodu bulunamadı. Lütfen yeniden kod isteyin."
-    
-    if datetime.now(timezone.utc) > cached['expiry']:
-        verification_code_cache.pop(email.lower(), None)
+
+    if cached.is_expired():
+        _clear_verification_code(email)
+        db.session.commit()
         logger.warning(f'[VERIFY] Kod süresi dolmuş - Email: {email}')
         return False, None, "Doğrulama kodunun süresi dolmuş. Lütfen yeni kod isteyin."
-    
-    if cached['code'] != code.strip():
+
+    if not hmac.compare_digest(cached.code.encode(), str(code).strip().encode()):
         logger.warning(f'[VERIFY] Kod yanlış - Email: {email}')
-        return False, cached.get('user_id'), "Doğrulama kodu hatalı."
-    
+        if _verification_rows(email, 'email_verify_fail').count() + 1 >= VERIFICATION_MAX_ATTEMPTS:
+            _clear_verification_code(email)
+            db.session.commit()
+            return False, None, "Çok fazla hatalı deneme. Lütfen yeni kod isteyin."
+        db.session.add(TemporaryCode(
+            identifier=cached.identifier, code='-', type='email_verify_fail', expires_at=cached.expires_at
+        ))
+        db.session.commit()
+        return False, None, "Doğrulama kodu hatalı."
+
     # Başarılı - kodu sil
-    user_id = cached.get('user_id')
-    verification_code_cache.pop(email.lower(), None)
+    _clear_verification_code(email)
+    db.session.commit()
     logger.info(f'[VERIFY] Kod doğrulandı - Email: {email}')
-    return True, user_id, "Doğrulama başarılı!"
+    return True, None, "Doğrulama başarılı!"
 
 
 
@@ -502,11 +546,7 @@ def register():
 
         # Verification code oluştur ve email gönder
         try:
-            # 6 haneli kod üret
-            verification_code = str(secrets.randbelow(1000000)).zfill(6)
-            
-            # Kodu in-memory cache'e kaydet (3 dakika)
-            store_verification_code(new_user.email, verification_code, new_user.id)
+            verification_code = issue_verification_code(new_user.email)
             
             logger.info(f"📧 [REGISTER] Verification code oluşturuldu (email: {new_user.email})")
             
@@ -603,8 +643,7 @@ def login():
             
             # Yeni doğrulama kodu üret ve gönder
             try:
-                verification_code = str(random.randint(100000, 999999))
-                store_verification_code(user.email, verification_code, user.id)
+                verification_code = issue_verification_code(user.email)
                 send_verification_email(user.email, verification_code)
                 logger.info(f"✅ [LOGIN] Yeni doğrulama kodu gönderildi: {user.email}")
             except Exception as e:
@@ -613,7 +652,9 @@ def login():
             return jsonify({
                 "message": "Lütfen önce e-postanızı doğrulayın. Yeni bir doğrulama kodu gönderildi.",
                 "requiresVerification": True,
-                "emailNotVerified": True
+                "emailNotVerified": True,
+                # Kullanıcı adıyla giriş yapıldıysa istemci kodu hangi adrese soracağını buradan bilir
+                "email": user.email
             }), 403
         
         logger.info(f"✅ [LOGIN] Email doğrulanmış")
@@ -950,6 +991,7 @@ def login():
         return jsonify({"message": "Giriş sırasında hata oluştu", "error": str(e)}), 500
 @auth_bp.route("/verify", methods=["POST", "GET"])
 @auth_bp.route("/auth/verify", methods=["POST", "GET"])
+@verify_limit
 def verify():
     """
     Email doğrulama (Hem OTP hem Link için)
@@ -966,12 +1008,12 @@ def verify():
             if not email or not code:
                 return jsonify({"message": "Email ve doğrulama kodu gerekli"}), 400
             
-            # Kodu in-memory cache'den doğrula
+            # Kodu doğrula
             is_valid, user_id, message = verify_email_code(email, code)
             
             if not is_valid:
                 # Kullanıcı zaten doğrulanmış mı kontrol et
-                existing = User.query.filter_by(email=email.lower()).first()
+                existing = _user_by_email(email)
                 if existing and existing.is_verified:
                     return jsonify({"message": "Email zaten doğrulanmış", "success": False, "already_verified": True}), 400
                 return jsonify({"message": message, "success": False}), 400
@@ -980,7 +1022,7 @@ def verify():
             if user_id:
                 user = db.session.get(User, user_id)
             else:
-                user = User.query.filter_by(email=email.lower()).first()
+                user = _user_by_email(email)
             
             if not user:
                 return jsonify({"message": "Kullanıcı bulunamadı"}), 404
@@ -1157,6 +1199,7 @@ def verify_token_api():
 
 @auth_bp.route("/resend-verification", methods=["POST"])
 @auth_bp.route("/auth/resend-verification", methods=["POST"])
+@verify_limit
 def resend_verification():
     """
     Yeniden doğrulama maili gönder
@@ -1169,7 +1212,7 @@ def resend_verification():
         if not email:
             return jsonify({"message": "Email gerekli"}), 400
         
-        user = User.query.filter_by(email=email).first()
+        user = _user_by_email(email)
         
         if not user:
             # Güvenlik için kullanıcı bulunamasa bile başarılı mesaj dön
@@ -1180,10 +1223,7 @@ def resend_verification():
         
         # Yeni Verification code oluştur ve email gönder
         try:
-            verification_code = str(secrets.randbelow(1000000)).zfill(6)
-            
-            # Kodu in-memory cache'e kaydet (3 dakika)
-            store_verification_code(user.email, verification_code, user.id)
+            verification_code = issue_verification_code(user.email)
             
             if send_verification_email(user.email, verification_code):
                 logger.info(f"✅ [RESEND] Verification code resent to: {user.email}")

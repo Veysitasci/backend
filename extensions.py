@@ -74,7 +74,7 @@ def _auth_account_key():
     """Aynı ağdan aynı hesaba (ya da aynı doğrulama jetonuna) yapılan denemeleri birlikte sayar."""
     data = request.get_json(silent=True)
     data = data if isinstance(data, dict) else {}
-    account = data.get('email') or data.get('pendingToken') or data.get('token') or ''
+    account = data.get('email') or data.get('pendingToken') or data.get('token') or request.args.get('token') or ''
     digest = hashlib.sha256(str(account).strip().lower().encode('utf-8')).hexdigest()
     return f"{client_ip()}:{digest}"
 
@@ -86,6 +86,15 @@ _auth_network_limit = limiter.shared_limit("200 per hour; 30 per minute", scope=
 
 def auth_limit(f):
     return _auth_network_limit(_auth_account_limit(f))
+
+
+_verify_account_limit = limiter.shared_limit("30 per hour; 10 per minute", scope="verify", key_func=_auth_account_key)
+_verify_network_limit = limiter.shared_limit("200 per hour; 30 per minute", scope="verify_network")
+
+
+def verify_limit(f):
+    """E-posta doğrulama ve kodu yeniden gönderme; giriş denemelerinden ayrı sayılır."""
+    return _verify_network_limit(_verify_account_limit(f))
 
 
 sensitive_limit = limiter.shared_limit("30 per hour; 10 per minute", scope="sensitive")
