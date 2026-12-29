@@ -158,45 +158,52 @@ def get_api_help(user):
     })
 
 
+_statistics_lock = threading.Lock()
+
+
 @fikir_api_bp.route('/statistics', methods=['GET'])
 @limiter.limit("2000 per hour")
 def get_global_statistics():
     """Global API kullanım istatistiklerini döner"""
+    # Tüm istek günlüğünü tarar; portal sayfası aynı anda iki kez istediği için sonucu kısa süre saklarız
+    from backend.extensions import cache
+    with _statistics_lock:
+        payload = cache.get('fikir:global_statistics')
+        if payload is None:
+            payload, ok = _compute_global_statistics()
+            if ok:
+                cache.set('fikir:global_statistics', payload, ttl=60)
+    return jsonify(payload)
+
+
+def _compute_global_statistics():
+    """(sonuç, başarılı mı) döner"""
     try:
         from datetime import datetime, timedelta
-        from sqlalchemy import func
+        from sqlalchemy import case, func
         
         from backend.models.user import ApiRequestLog, User
         
-        # Toplam istek sayısı
-        total_requests = db.session.query(func.count(ApiRequestLog.id)).scalar() or 0
-        
-        # Başarı oranı (status < 400)
-        success_requests = db.session.query(func.count(ApiRequestLog.id)).filter(ApiRequestLog.status_code < 400).scalar() or 0
-        success_rate = round((success_requests / total_requests * 100), 1) if total_requests > 0 else 100
-        
-        # Ortalama gecikme (son 1000 istek)
-        avg_latency = db.session.query(func.avg(ApiRequestLog.response_time_ms)).filter(ApiRequestLog.response_time_ms > 0).scalar() or 0
-        avg_latency = round(float(avg_latency), 1)
-        
+        total_requests, success_requests, avg_latency = db.session.query(
+            func.count(ApiRequestLog.id),
+            func.sum(case((ApiRequestLog.status_code < 400, 1), else_=0)),
+            func.avg(case((ApiRequestLog.response_time_ms > 0, ApiRequestLog.response_time_ms))),
+        ).one()
+        success_rate = round((success_requests or 0) / total_requests * 100, 1) if total_requests else 100
+        avg_latency = round(float(avg_latency or 0), 1)
+
         # Son 14 günlük trafik verisi
-        traffic_data = []
-        now = datetime.now()
-        for i in range(13, -1, -1):
-            target_date = now - timedelta(days=i)
-            start_of_day = target_date.replace(hour=0, minute=0, second=0, microsecond=0)
-            end_of_day = target_date.replace(hour=23, minute=59, second=59, microsecond=999999)
-            
-            count = db.session.query(func.count(ApiRequestLog.id)).filter(
-                ApiRequestLog.created_at >= start_of_day,
-                ApiRequestLog.created_at <= end_of_day
-            ).scalar() or 0
-            
-            traffic_data.append({
-                "date": start_of_day.strftime("%Y-%m-%d"),
-                "requests": count
-            })
-            
+        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        day = func.date(ApiRequestLog.created_at)
+        per_day = {
+            str(date): count for date, count in db.session.query(day, func.count(ApiRequestLog.id)).filter(
+                ApiRequestLog.created_at >= today - timedelta(days=13),
+                ApiRequestLog.created_at < today + timedelta(days=1),
+            ).group_by(day)
+        }
+        dates = [(today - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(13, -1, -1)]
+        traffic_data = [{"date": date, "requests": per_day.get(date, 0)} for date in dates]
+
         # Son 15 istek (Anonimleştirilmiş)
         recent_logs = db.session.query(ApiRequestLog).order_by(ApiRequestLog.created_at.desc()).limit(15).all()
         recent_requests = []
@@ -209,7 +216,7 @@ def get_global_statistics():
                 "time": req.created_at.isoformat()
             })
 
-        return jsonify({
+        return {
             "success": True,
             "apiUsage": {
                 "totalRequests": total_requests,
@@ -218,10 +225,10 @@ def get_global_statistics():
                 "trafficData": traffic_data,
                 "recentRequests": recent_requests
             }
-        })
+        }, True
     except Exception as e:
         logger.error(f"Error fetching global API stats: {e}")
-        return jsonify({
+        return {
             "success": False,
             "message": str(e),
             "apiUsage": {
@@ -231,7 +238,7 @@ def get_global_statistics():
                 "trafficData": [],
                 "recentRequests": []
             }
-        })
+        }, False
 
 @fikir_api_bp.route('/statistics/incidents', methods=['GET'])
 @limiter.limit("500 per hour")

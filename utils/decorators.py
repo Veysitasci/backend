@@ -3,12 +3,15 @@ from flask import request, jsonify, current_app, g
 import jwt
 import logging
 from collections import namedtuple
+from datetime import datetime, timedelta
 
 # Model ve extension importları çakışmayı önlemek için fonksiyon içlerine taşındı
 # from backend.models.user import User, UserSession
 # from backend.extensions import db
 
 logger = logging.getLogger(__name__)
+
+SESSION_TOUCH_INTERVAL = timedelta(minutes=2)
 
 # Device tipi constants
 DEVICE_MOBILE = 'mobile'
@@ -116,6 +119,21 @@ def check_api_key_auth():
     return True, api_user, None
 
 
+def _touch_session(user_session):
+    """Son görülme zamanını en çok birkaç dakikada bir yazar; her istekte veritabanına kayıt yapılmaz."""
+    from backend.extensions import db
+    now = datetime.utcnow()
+    last = user_session.last_active_at
+    if last and timedelta(0) <= now - last < SESSION_TOUCH_INTERVAL:
+        return
+    user_session.last_active_at = now
+    try:
+        db.session.commit()
+    except Exception as e:
+        logger.error(f"[TOKEN] Error updating session last_active_at: {e}")
+        db.session.rollback()
+
+
 def check_web_auth():
     """
     Web client'ler için JWT validation
@@ -171,12 +189,7 @@ def check_web_auth():
             if not user_session or not user_session.is_active:
                 return False, None, 'Session expired'
             
-            from datetime import datetime
-            user_session.last_active_at = datetime.utcnow()
-            try:
-                db.session.commit()
-            except:
-                db.session.rollback()
+            _touch_session(user_session)
         
         return True, user, None
         
@@ -277,14 +290,7 @@ def token_required(f):
                     logger.warning(f"[TOKEN] Session inactive or deleted: session_id={session_id} for user_id={user_id}")
                     return jsonify({'error': 'Session expired', 'message': 'Oturumunuz başka bir cihazdan giriş yapıldığı için sonlandırılmıştır.'}), 401
                 
-                # Update last active
-                from datetime import datetime
-                user_session.last_active_at = datetime.utcnow()
-                try:
-                    db.session.commit()
-                except Exception as e:
-                    logger.error(f"[TOKEN] Error updating session last_active_at: {e}")
-                    db.session.rollback()
+                _touch_session(user_session)
 
             logger.debug(f"[TOKEN] ✅ Valid token for user_id={user_id} in {request.path}")
             
@@ -495,13 +501,7 @@ def admin_required(f):
                 if not user_session or not user_session.is_active:
                     return jsonify({'error': 'Session expired', 'message': 'Oturumunuz geçersiz.'}), 401
                 
-                # Update last active
-                from datetime import datetime
-                user_session.last_active_at = datetime.utcnow()
-                try:
-                    db.session.commit()
-                except Exception:
-                    db.session.rollback()
+                _touch_session(user_session)
 
             request.user_id = user_id
             request.session_id = session_id
@@ -552,13 +552,7 @@ def super_admin_required(f):
                 if not user_session or not user_session.is_active:
                     return jsonify({'error': 'Session expired', 'message': 'Oturumunuz geçersiz.'}), 401
                 
-                # Update last active
-                from datetime import datetime
-                user_session.last_active_at = datetime.utcnow()
-                try:
-                    db.session.commit()
-                except Exception:
-                    db.session.rollback()
+                _touch_session(user_session)
 
             request.user_id = user_id
             request.session_id = session_id

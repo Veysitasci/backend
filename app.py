@@ -7,6 +7,7 @@ Islamic App Backend - Production Ready
 ✅ CORS properly configured
 """
 import os
+import re
 import sys
 import logging
 from datetime import datetime
@@ -489,7 +490,9 @@ def create_app():
                 '/api/dashboard/content',
                 '/api/weather',
             )
-            if request.method == 'GET' and response.status_code < 400 and request.path.startswith(_long_cache_prefixes):
+            # Rastgele içerik saklanırsa kullanıcı bir saat boyunca hep aynı hadisi görür
+            _is_random = request.path.endswith('/random')
+            if request.method == 'GET' and response.status_code < 400 and not _is_random and request.path.startswith(_long_cache_prefixes):
                 response.headers['Cache-Control'] = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'
             elif request.method == 'GET' and response.status_code < 400 and request.path.startswith(_short_cache_prefixes):
                 response.headers['Cache-Control'] = 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600'
@@ -497,6 +500,15 @@ def create_app():
                 response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
                 response.headers['Pragma'] = 'no-cache'
                 response.headers['Expires'] = '0'
+        elif (
+            request.path.startswith('/assets/')
+            and response.status_code in (200, 304)
+            and re.search(r'-[A-Za-z0-9_-]{8}\.[a-z0-9]+$', request.path)
+            and not (response.content_type or '').startswith('text/html')
+        ):
+            # Adında içerik özeti olan derleme dosyaları hiç değişmez; yeni derleme yeni ad üretir.
+            # Silinmiş bir dosya yerine dönen index.html saklanmaz.
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
         
         return response
     

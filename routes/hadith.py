@@ -227,7 +227,10 @@ def _get_data_dir():
 
 # File-level cache for loaded JSON data
 _json_cache = {}
-_CACHE_MAX_SIZE = 30  # Max number of files in cache
+_CACHE_MAX_SIZE = 12  # Dosya başına ~10 MB bellek; bir dilin tüm koleksiyonları (en çok 11) sığar
+
+# Dil başına koleksiyon özeti. Veri değişmediği için süresizdir ve büyük JSON'ları yeniden okutmaz
+_collections_cache = {}
 
 
 def _get_hadith_zip():
@@ -465,6 +468,9 @@ def get_languages(user):
 def get_collections(user, lang):
     """Bir dildeki hadis koleksiyonlarını döner."""
     try:
+        if lang in _collections_cache:
+            return jsonify(_collections_cache[lang]), 200
+
         col_ids = _list_lang_collections(lang)
         if col_ids is None:
             return jsonify({'error': f'{lang} dili bulunamadı'}), 404
@@ -505,12 +511,15 @@ def get_collections(user, lang):
 
         collections.sort(key=lambda x: x['sort'])
 
-        return jsonify({
+        result = {
             'language': lang,
             'languageName': LANGUAGE_NAMES.get(lang, lang),
             'collections': collections,
             'total': len(collections),
-        }), 200
+        }
+        if collections:
+            _collections_cache[lang] = result
+        return jsonify(result), 200
 
     except Exception as e:
         logger.error(f"[HADITH] get_collections error: {e}")
@@ -642,7 +651,7 @@ def get_random_hadiths(user):
         else:
             collections_to_use = available_cols
 
-        pool = []
+        groups = []
         for col in collections_to_use:
             data = _load_json(lang, col)
             if not data:
@@ -653,15 +662,21 @@ def get_random_hadiths(user):
                     h for h in hadiths
                     if str((h.get('reference', {}) or {}).get('book', '')) == str(section)
                 ]
-            for h in hadiths:
-                pool.append((col, metadata, h))
+            if hadiths:
+                groups.append((col, metadata, hadiths))
 
-        if not pool:
+        total = sum(len(hadiths) for _, _, hadiths in groups)
+        if not total:
             return jsonify({'error': 'Kriterlere uygun hadis bulunamadı'}), 404
 
-        selected = random.sample(pool, min(count, len(pool)))
+        # On binlerce hadisi tek listede toplamadan, hepsinden eşit olasılıkla seç
         result = []
-        for col, metadata, h in selected:
+        for index in random.sample(range(total), min(count, total)):
+            for col, metadata, hadiths in groups:
+                if index < len(hadiths):
+                    break
+                index -= len(hadiths)
+            h = hadiths[index]
             normalized = _normalize_hadith(h, col, lang)
             normalized['collectionId']   = col
             normalized['collectionName'] = _get_collection_name(col, lang, metadata)
