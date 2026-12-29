@@ -37,7 +37,7 @@ def calculate_file_hash(file_path: str) -> str:
 
 @files_bp.route('/quran-data', methods=['GET'])
 @token_required
-def get_quran_data():
+def get_quran_data(current_user):
     """
     Kuran verilerini indir
     JWT token gerektirir
@@ -65,7 +65,7 @@ def get_quran_data():
 
 @files_bp.route('/universities-data', methods=['GET'])
 @token_required
-def get_universities_data():
+def get_universities_data(current_user):
     """
     Üniversite verilerini indir
     JWT token gerektirir
@@ -92,7 +92,7 @@ def get_universities_data():
 
 @files_bp.route('/quran-loader', methods=['GET'])
 @token_required
-def get_quran_loader():
+def get_quran_loader(current_user):
     """
     Kuran loader verilerini indir
     JWT token gerektirir
@@ -119,7 +119,7 @@ def get_quran_loader():
 
 @files_bp.route('/checksum/<filename>', methods=['GET'])
 @token_required
-def get_file_checksum(filename: str):
+def get_file_checksum(current_user, filename: str):
     """
     Dosya hash'ini döndür (doğrulama için)
     """

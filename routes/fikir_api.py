@@ -452,10 +452,9 @@ MASTER_TOKEN = os.getenv('MASTER_API_TOKEN', '')
 def fikir_before_request():
     """Her /fikir/* isteğindeki rate-limit kontrolü.
     Sadece harici geliştirici API key'leri (X-Fikir-Token) sınırlanır.
-    İç clientlar (X-App-Token — mobil/web) muaftır.
+    İç clientlar (X-App-Token — mobil/web) anahtar göndermediği için muaftır.
     """
-    if request.headers.get('X-App-Token'):
-        return  # İç client — muaf
+    # Geliştirici anahtarı, yanında X-App-Token gönderilse de sınırlanır
     api_key = request.headers.get('X-Fikir-Token')
     import hmac as _hmac
     if not api_key or (MASTER_TOKEN and _hmac.compare_digest(api_key, MASTER_TOKEN)) or request.method == 'OPTIONS':

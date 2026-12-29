@@ -2,6 +2,8 @@
 """
 Flask Extensions - Database, Auth, Cache & Stress Resilience
 """
+import hashlib
+import ipaddress
 import os
 import time
 import jwt
@@ -17,8 +19,50 @@ from flask_limiter.util import get_remote_address
 logger = logging.getLogger(__name__)
 
 # ==================== RATE LIMITING ====================
+def client_ip():
+    """Hız sınırında kullanılan istemci IP'si.
+
+    Render'da remote_addr, birçok kullanıcının paylaştığı bir vekil sunucu olabilir; gerçek
+    adresi Cloudflare'in kendisinin yazdığı başlıktan alırız. X-Forwarded-For'un ilk değeri
+    istemci tarafından uydurulabildiği için kullanılmaz.
+    """
+    address = get_remote_address()
+    if os.getenv('RENDER'):
+        address = request.headers.get('CF-Connecting-IP') or request.headers.get('True-Client-Ip') or address
+    try:
+        parsed = ipaddress.ip_address(address.strip())
+    except ValueError:
+        return get_remote_address()
+    if parsed.version == 6:
+        # Tek bir abone koca bir /64 bloğuna sahiptir; adres değiştirerek sınır aşılmasın
+        return str(ipaddress.ip_network(f'{parsed}/64', strict=False).network_address)
+    return str(parsed)
+
+
+def is_app_client():
+    """Geçerli X-App-Token taşıyan, geliştirici anahtarı kullanmayan istek mi?
+
+    Bu imza kimlik kanıtı değildir: anahtarı uygulama ve site dosyalarının içindedir. Bu yüzden
+    yalnızca okuma kolaylığı sağlar, giriş ve yazma sınırlarını kaldırmaz.
+    """
+    token = request.headers.get('X-App-Token')
+    if not token or request.headers.get('X-Fikir-Token'):
+        return False
+    if not hasattr(g, '_is_app_client'):
+        from backend.utils.app_token import validate_app_token
+        g._is_app_client = validate_app_token(token)['valid']
+    return g._is_app_client
+
+
+def skip_default_limits():
+    """Genel sınırlar uygulama istemcilerini ve sitenin sayfa/dosya isteklerini saymaz."""
+    is_page = request.method in ('GET', 'HEAD') and not request.path.startswith('/api')
+    return is_page or is_app_client()
+
+
 limiter = Limiter(
-    key_func=get_remote_address,
+    key_func=client_ip,
+    default_limits_exempt_when=skip_default_limits,
     default_limits=["500 per day", "100 per hour", "50 per second"],
     storage_uri="memory://",  # Redis yoksa memory kullan, varsa Redis'e cekilir
     strategy="fixed-window",  # Sabit pencere (sunucu uyumlu)
@@ -26,7 +70,24 @@ limiter = Limiter(
 
 # Hassas endpoint'ler icin ozel limitler (decorator olarak kullanilir)
 # Kullanim: @auth_limit  veya  @sensitive_limit
-auth_limit = limiter.shared_limit("20 per hour; 5 per minute", scope="auth")
+def _auth_account_key():
+    """Aynı ağdan aynı hesaba (ya da aynı doğrulama jetonuna) yapılan denemeleri birlikte sayar."""
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    account = data.get('email') or data.get('pendingToken') or data.get('token') or ''
+    digest = hashlib.sha256(str(account).strip().lower().encode('utf-8')).hexdigest()
+    return f"{client_ip()}:{digest}"
+
+
+_auth_account_limit = limiter.shared_limit("20 per hour; 5 per minute", scope="auth", key_func=_auth_account_key)
+# Yurt/kampüs ağında birçok kişi tek IP paylaşır; ağ sınırı bu yüzden hesap sınırından geniştir
+_auth_network_limit = limiter.shared_limit("200 per hour; 30 per minute", scope="auth_network")
+
+
+def auth_limit(f):
+    return _auth_network_limit(_auth_account_limit(f))
+
+
 sensitive_limit = limiter.shared_limit("30 per hour; 10 per minute", scope="sensitive")
 api_write_limit = limiter.shared_limit("60 per hour; 5 per second", scope="api_write")
 
@@ -37,7 +98,7 @@ def exempt_master_and_app_tokens():
     Master token ve yetkili iç istemcileri rate limit sayımından temiz şekilde muaf tutar.
     Bu sayede 'Skipping limit: ... Empty value found in parameters' hatası oluşmaz.
     """
-    if request.headers.get('X-App-Token'):
+    if is_app_client() and (request.method in ('GET', 'HEAD') or request.blueprint == 'fikir_api'):
         return True
     
     import hmac
@@ -66,7 +127,7 @@ def get_api_key_rate_limit_key():
             
     if api_key:
         return f"api_key:{api_key}"
-    return get_remote_address()
+    return client_ip()
 
 def get_dynamic_badge_limit():
     """

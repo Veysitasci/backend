@@ -475,7 +475,7 @@ def get_user_leaderboard(user_id):
 
 @leaderboard_bp.route('/leaderboard/update', methods=['POST'])
 @token_required
-def update_user_leaderboard():
+def update_user_leaderboard(current_user):
     """Kullanıcının liderlik tablosu bilgilerini güncelle (otomatik çağrılır)"""
     try:
         user_id = getattr(request, 'user_id', None)

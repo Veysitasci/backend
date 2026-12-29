@@ -15,16 +15,25 @@ logger = logging.getLogger(__name__)
 tasbih_bp = Blueprint('tasbih_bp', __name__, url_prefix='/api')
 
 
+def _body():
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+def _is_count(value):
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 2 ** 31
+
+
 @tasbih_bp.route('/user/tasbih/update', methods=['POST'])
 @token_required
-def update_tasbih_count():
+def update_tasbih_count(current_user):
     """Tespih sayısını güncelle"""
     try:
         user_id = getattr(request, 'user_id', None)
         if not user_id:
             return jsonify({'message': 'Kullanıcı bilgisi bulunamadı'}), 401
         
-        data = request.get_json()
+        data = _body()
         tasbih_type = data.get('tasbihType')
         tasbih_name = data.get('tasbihName')
         count = data.get('count', 0)
@@ -32,6 +41,8 @@ def update_tasbih_count():
         
         if not tasbih_type or not tasbih_name:
             return jsonify({'message': 'Tespih türü ve adı gerekli'}), 400
+        if not _is_count(count):
+            return jsonify({'message': 'Geçersiz tespih sayısı'}), 400
         
         # Mevcut kaydı bul veya oluştur
         tasbih = UserTasbih.query.filter_by(
@@ -90,20 +101,26 @@ def update_tasbih_count():
 
 @tasbih_bp.route('/user/tasbih/session/end', methods=['POST'])
 @token_required
-def end_tasbih_session():
+def end_tasbih_session(current_user):
     """Tespih oturumunu sonlandır"""
     try:
         user_id = getattr(request, 'user_id', None)
         if not user_id:
             return jsonify({'message': 'Kullanıcı bilgisi bulunamadı'}), 401
         
-        data = request.get_json()
+        data = _body()
         session_id = data.get('sessionId')
         final_count = data.get('finalCount', 0)
         duration_seconds = data.get('durationSeconds', 0)
         
         if not session_id:
             return jsonify({'message': 'Oturum ID gerekli'}), 400
+        if not _is_count(final_count) or not _is_count(duration_seconds):
+            return jsonify({'message': 'Geçersiz oturum bilgisi'}), 400
+        try:
+            session_id = int(session_id)
+        except (TypeError, ValueError):
+            return jsonify({'message': 'Oturum bulunamadı'}), 404
         
         session = db.session.get(TasbihSession, session_id)
         if not session or session.user_id != user_id:
@@ -133,7 +150,7 @@ def end_tasbih_session():
 
 @tasbih_bp.route('/user/tasbih/stats', methods=['GET'])
 @token_required
-def get_tasbih_stats():
+def get_tasbih_stats(current_user):
     """Kullanıcının tespih istatistiklerini getir"""
     try:
         user_id = getattr(request, 'user_id', None)
@@ -174,20 +191,19 @@ def update_tasbih_leaderboard(user):
             entry = LeaderboardEntry(user_id=user.id)
             db.session.add(entry)
         
-        # Tespih puanları: Her 10 tespih = 1 puan
-        entry.tasbih_points = total_tasbih_count // 10
-        entry.tasbihs_completed = total_tasbih_count
+        # leaderboard.calculate_user_points ile aynı katsayı; farklı olursa puan her hesapta değişir
+        entry.tasbih_points = int(float(total_tasbih_count) * 0.15)
+        entry.tasbihs_completed = int(total_tasbih_count)
         
         # Toplam puanı yeniden hesapla
         entry.calculate_total_points()
         
         # Deneyim puanını güncelle
-        old_level = entry.level
         entry.experience = entry.total_points
         entry.calculate_level()
         
         entry.last_updated = datetime.utcnow()
-        db.session.flush()
+        db.session.commit()
         
         return entry
     except Exception as e:

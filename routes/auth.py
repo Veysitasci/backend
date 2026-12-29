@@ -337,7 +337,7 @@ def get_university_suggestions():
 
 @auth_bp.route("/register", methods=["POST"])
 @auth_bp.route("/auth/register", methods=["POST"])
-@limiter.limit("5 per day")
+@limiter.limit("60 per day; 20 per hour")  # IP başına: kampüs ağını paylaşan öğrenciler birbirini engellemesin
 def register():
     """
     Yeni kullanıcı kaydı

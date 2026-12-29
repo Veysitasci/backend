@@ -16,11 +16,35 @@ from datetime import datetime, date, timedelta
 logger = logging.getLogger(__name__)
 qada_bp = Blueprint('qada', __name__)
 
+# Kaza edilen farzların rekat sayısı (vitir dahil)
+QADA_RAKATS = {'fajr': 2, 'dhuhr': 4, 'asr': 4, 'maghrib': 3, 'isha': 4, 'witr': 3}
+
+
+def _is_count(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+
+
+def _count_rakats(daily_data, extra_rakats):
+    """
+    Günün toplam rekatı. İki biçim kabul edilir:
+      {'fajr': 1}                       -> kılınan kaza namazı adedi (mobil uygulama)
+      {'fajr': {'completedRakats': 2}}  -> doğrudan rekat
+    """
+    total = 0
+    for prayer, value in daily_data.items():
+        if isinstance(value, dict):
+            rakats = value.get('completedRakats')
+            total += int(rakats) if _is_count(rakats) else 0
+        elif _is_count(value):
+            total += int(value) * QADA_RAKATS.get(str(prayer).lower(), 0)
+    return total + sum(int(v) for v in extra_rakats.values() if _is_count(v))
+
+
 # ==================== KAZA NAMAZLARI ENDPOINT'LERİ ====================
 
 @qada_bp.route('/api/user/qada/config', methods=['POST'])
 @token_required
-def save_qada_config():
+def save_qada_config(current_user):
     """
     Kaza namazları yapılandırmasını kaydet
     Body: { baluhAge: {year, month}, intervals: [], selectedMode: 'easy|medium|hard', ... }
@@ -78,7 +102,7 @@ def save_qada_config():
 
 @qada_bp.route('/api/user/qada/config', methods=['GET'])
 @token_required
-def get_qada_config():
+def get_qada_config(current_user):
     """
     Kullanıcının kaza namazı yapılandırmasını getir
     """
@@ -117,7 +141,7 @@ def get_qada_config():
 
 @qada_bp.route('/api/user/qada/daily/<date_str>', methods=['POST'])
 @token_required
-def save_daily_qada(date_str):
+def save_daily_qada(current_user, date_str):
     """
     Günlük kaza namazı takibini kaydet
     Path param: date (YYYY-MM-DD)
@@ -133,9 +157,16 @@ def save_daily_qada(date_str):
         except ValueError:
             return jsonify({'message': 'Geçersiz tarih formatı. YYYY-MM-DD formatında olmalı (örn: 2024-01-15)'}), 400
         
-        # Gelecek tarih kontrolü
-        if datetime.strptime(date_str, '%Y-%m-%d').date() > date.today():
+        # Gelecek tarih kontrolü. Sunucu UTC'de çalışır; Türkiye'de gece yarısından sonra
+        # telefonun günü sunucunun bir gün önündedir, bu yüzden bir gün pay bırakılır.
+        if datetime.strptime(date_str, '%Y-%m-%d').date() > date.today() + timedelta(days=1):
             return jsonify({'message': 'Gelecek tarih için kayıt yapılamaz'}), 400
+        
+        data = data if isinstance(data, dict) else {}
+        daily_data = data.get('daily_data') or {}
+        extra_rakats = data.get('extra_rakats') or {}
+        if not isinstance(daily_data, dict) or not isinstance(extra_rakats, dict):
+            return jsonify({'message': 'Geçersiz günlük veri'}), 400
         
         # Mevcut kaydı ara
         daily_record = UserQadaDaily.query.filter_by(user_id=user_id, date=date_str).first()
@@ -145,21 +176,9 @@ def save_daily_qada(date_str):
             db.session.add(daily_record)
         
         # Günlük verileri güncelle
-        daily_record.daily_data = data.get('daily_data', {})
-        daily_record.extra_rakats = data.get('extra_rakats', {})
-        
-        # Toplam rekat hesapla
-        total = 0
-        for prayer_data in daily_record.daily_data.values():
-            if isinstance(prayer_data, dict):
-                total += prayer_data.get('completedRakats', 0)
-        
-        # Extra rakatsları da ekle
-        for extra_value in daily_record.extra_rakats.values():
-            if isinstance(extra_value, (int, float)):
-                total += int(extra_value)
-        
-        daily_record.total_rakats_today = total
+        daily_record.daily_data = daily_data
+        daily_record.extra_rakats = extra_rakats
+        daily_record.total_rakats_today = _count_rakats(daily_data, extra_rakats)
         
         db.session.commit()
         
@@ -178,7 +197,7 @@ def save_daily_qada(date_str):
 
 @qada_bp.route('/api/user/qada/daily/<date_str>', methods=['GET'])
 @token_required
-def get_daily_qada(date_str):
+def get_daily_qada(current_user, date_str):
     """
     Günlük kaza namazı takibini getir
     Path param: date (YYYY-MM-DD)
@@ -217,7 +236,7 @@ def get_daily_qada(date_str):
 
 @qada_bp.route('/api/user/qada/monthly/<int:year>/<int:month>', methods=['GET'])
 @token_required
-def get_monthly_qada(year, month):
+def get_monthly_qada(current_user, year, month):
     """
     Belirli bir ay için tüm kaza namazı verilerini getir
     Path params: year (YYYY), month (1-12)
@@ -273,7 +292,7 @@ def get_monthly_qada(year, month):
 
 @qada_bp.route('/api/user/qada/stats', methods=['GET'])
 @token_required
-def get_qada_stats():
+def get_qada_stats(current_user):
     """
     Kaza namazı istatistiklerini getir
     Query params: days (default: 30) - son X günün verisi
@@ -343,7 +362,7 @@ def get_qada_stats():
 
 @qada_bp.route('/api/user/qada/config', methods=['PUT'])
 @token_required
-def update_qada_config():
+def update_qada_config(current_user):
     """
     Kaza namazı yapılandırmasını güncelle (kısmi güncelleme)
     Body: { selectedMode?, intervals?, ... }
@@ -384,7 +403,7 @@ def update_qada_config():
 
 @qada_bp.route('/api/user/qada/config', methods=['DELETE'])
 @token_required
-def delete_qada_config():
+def delete_qada_config(current_user):
     """
     Kaza namazı yapılandırmasını sil (tüm verilerle birlikte)
     """
@@ -414,7 +433,7 @@ def delete_qada_config():
 
 @qada_bp.route('/api/user/qada/calendar/<int:year>/<int:month>', methods=['GET'])
 @token_required
-def get_qada_calendar(year, month):
+def get_qada_calendar(current_user, year, month):
     """
     Belirli bir ay için takvim görünümü (her gün için özet)
     Returns: Ayın her günü için rekat bilgisi

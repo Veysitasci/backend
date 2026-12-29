@@ -117,6 +117,10 @@ def create_app():
                 from backend.models import user as _m_user, event as _m_event, lock_screen_image as _m_ls  # noqa: F401
             except Exception:
                 pass
+            try:
+                from backend.models import pet as _m_pet  # noqa: F401  (user_pet tablosu)
+            except Exception as e:
+                logger.warning(f"Pet modeli yüklenemedi: {e}")
             db.create_all()
             
             # Check and add Telegram & OAuth columns if they don't exist
@@ -655,7 +659,11 @@ def create_app():
         # Client header kontrolünden önce yapılır (Harici API istekleri için)
         api_key = request.headers.get('X-Fikir-Token')
         if not api_key and auth_header.startswith('Bearer '):
-            api_key = auth_header.replace('Bearer ', '').strip()
+            bearer = auth_header.replace('Bearer ', '').strip()
+            # Üç parçalı değer kullanıcı oturumudur (JWT), API anahtarı değildir; aşağıdaki
+            # istemci kontrolüne devam eder
+            if bearer.count('.') != 2:
+                api_key = bearer
 
         # ✅ Master token bypass (internal bot/admin kullanımı için)
         import hmac
@@ -920,6 +928,7 @@ def create_app():
             from routes.admin import admin_bp
             from routes.hatim import hatim_bp
             from routes.qada import qada_bp
+            from routes.pet import pet_bp
             from routes.leaderboard import leaderboard_bp
             from routes.tasbih import tasbih_bp
             from routes.statistics import statistics_bp
@@ -948,6 +957,7 @@ def create_app():
             from backend.routes.admin import admin_bp
             from backend.routes.hatim import hatim_bp
             from backend.routes.qada import qada_bp
+            from backend.routes.pet import pet_bp
             from backend.routes.leaderboard import leaderboard_bp
             from backend.routes.tasbih import tasbih_bp
             from backend.routes.statistics import statistics_bp
@@ -1030,6 +1040,7 @@ def create_app():
         app.register_blueprint(admin_bp)      # /api/admin/*
         app.register_blueprint(hatim_bp)      # /api/hatim*, /api/hatims
         app.register_blueprint(qada_bp)       # /api/user/qada/*
+        app.register_blueprint(pet_bp)        # /api/user/pet
         app.register_blueprint(leaderboard_bp) # /api/leaderboard/*
         app.register_blueprint(tasbih_bp)     # /api/user/tasbih/*
         app.register_blueprint(statistics_bp) # /api/user/statistics/*
