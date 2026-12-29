@@ -52,25 +52,31 @@ def subscribe():
 def send_newsletter_welcome(email):
     """Bülten aboneliği için hoş geldin emaili gönder"""
     try:
-        from backend.services.email_service import send_email_via_smtp
-        
-        subject = "📰 FİKİR Bülten - Aramıza Hoş Geldiniz!"
-        html_content = f"""
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px;">
-            <h2 style="color: #1f4e3d; text-align: center;">FİKİR Bülten'e Hoş Geldiniz!</h2>
-            <p>Merhaba,</p>
-            <p>FİKİR bültenine başarıyla abone oldunuz. Artık en yeni bültenlerimiz, makalelerimiz ve duyurularımızdan anında haberdar olacaksınız.</p>
-            <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 20px 0;">
-                <p style="margin: 0;"><strong>Abone olunan email:</strong> {email}</p>
-            </div>
-            <p>Aramıza katıldığınız için teşekkür ederiz.</p>
-            <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-            <p style="font-size: 12px; color: #888; text-align: center;">
-                FİKİR Öğrenci Topluluğu<br>
-                Bu email bülten aboneliğiniz sebebiyle gönderilmiştir.
-            </p>
-        </div>
-        """
+        from backend.services.email_service import send_email_via_smtp, _get_public_base_url
+        from backend.services.email_templates import email_key_value_table, email_paragraph, render_email_layout
+
+        token = generate_newsletter_token(email)
+        unsubscribe_url = f"{_get_public_base_url()}/api/newsletter/unsubscribe?token={token}"
+
+        subject = "FİKİR Bülten aboneliğiniz onaylandı"
+        html_content = render_email_layout(
+            title="FİKİR Bülten'e hoş geldiniz",
+            preheader="Bülten aboneliğiniz aktif edildi.",
+            badge="Bülten",
+            badge_tone="brand",
+            body_blocks=[
+                email_paragraph("Merhaba,"),
+                email_paragraph(
+                    "FİKİR Bülten'e başarıyla abone oldunuz. Yeni yazılarımız, bültenlerimiz ve topluluk duyurularımız yayınlandığında size ulaştıracağız."
+                ),
+                email_key_value_table(
+                    [("Abone adresi", email)],
+                    mono_keys={"Abone adresi"},
+                ),
+            ],
+            unsubscribe_url=unsubscribe_url,
+            unsubscribe_label="Bülten aboneliğinden ayrıl",
+        )
         send_email_via_smtp(email, subject, html_content)
     except Exception as e:
         log_mail('ERROR', 'Newsletter welcome email failed', {'email': email, 'error': str(e)})
@@ -130,38 +136,37 @@ def notify_all_subscribers(newsletter):
             
         for sub in subscribers:
             try:
+                from backend.services.email_service import _get_public_base_url, student_site_action
+                from backend.services.email_templates import email_paragraph, render_email_layout
+
                 token = generate_newsletter_token(sub.email)
-                # Güvenli host URL al
-                host_url = request.host_url if request else 'https://fikirogrencitoplulugu.org.tr/'
-                unsubscribe_url = f"{host_url}api/newsletter/unsubscribe?token={token}"
-                newsletter_url = f"https://fikirogrencitoplulugu.org.tr/newsletter/{newsletter.id}"
-                
-                subject = f"📰 Yeni Bülten: {newsletter.title}"
+                unsubscribe_url = f"{_get_public_base_url()}/api/newsletter/unsubscribe?token={token}"
+
+                subject = f"FİKİR Bülten: {newsletter.title}"
                 date_str = newsletter.created_at.strftime('%d.%m.%Y') if newsletter.created_at else ''
-                html_content = f"""
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px;">
-                    <div style="text-align: center; margin-bottom: 15px;">
-                        <span style="background-color: #f59e0b; color: white; padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">{newsletter.category or 'Genel'}</span>
-                    </div>
-                    <h2 style="color: #1f4e3d; text-align: center; margin-top: 10px; margin-bottom: 10px;">{newsletter.title}</h2>
-                    <div style="text-align: center; color: #888; font-size: 11px; margin-bottom: 25px; border-bottom: 1px solid #f0f0f0; padding-bottom: 15px;">
-                        <span>📅 {date_str}</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span>👤 {newsletter.author or 'Fikir Topluluğu'}</span>
-                    </div>
-                    <div style="margin: 20px 0; color: #444; line-height: 1.6; font-size: 15px;">
-                        {newsletter.content[:400] if newsletter.content else ''}...
-                    </div>
-                    <div style="text-align: center; margin: 35px 0;">
-                        <a href="{newsletter_url}" style="background-color: #1f4e3d; color: white; padding: 12px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">Devamını Oku</a>
-                    </div>
-                    <hr style="border: 0; border-top: 1px solid #eee; margin: 25px 0;">
-                    <p style="font-size: 11px; color: #999; text-align: center; line-height: 1.5;">
-                        <strong>FİKİR Öğrenci Topluluğu</strong><br>
-                        Bu e-postayı bülten aboneliğiniz kapsamında alıyorsunuz.<br>
-                        Web'de görüntüle: <a href="{newsletter_url}" style="color: #1f4e3d; text-decoration: none;">{newsletter_url}</a><br><br>
-                        <a href="{unsubscribe_url}" style="color: #cc0000; text-decoration: none; font-weight: bold;">Abonelikten Ayrıl</a>
-                    </p>
-                </div>
-                """
+                author_str = newsletter.author or 'FİKİR Topluluğu'
+                meta_parts = [p for p in (date_str, author_str) if p]
+                subtitle = " / ".join(meta_parts) if meta_parts else None
+                excerpt_raw = (newsletter.content or "").strip()
+                read_more = student_site_action("Devamını oku", f"/newsletter/{newsletter.id}")
+                # Yazının tamamına gidecek bir sayfa yoksa metin kesilmeden gönderilir
+                shorten = read_more and len(excerpt_raw) > 400
+                excerpt = f"{excerpt_raw[:400].rstrip()}…" if shorten else excerpt_raw
+
+                html_content = render_email_layout(
+                    title=newsletter.title,
+                    subtitle=subtitle,
+                    preheader=excerpt[:120] if excerpt else newsletter.title,
+                    badge=newsletter.category or 'Bülten',
+                    badge_tone="brand",
+                    body_blocks=[
+                        email_paragraph(excerpt) if excerpt else "",
+                    ],
+                    primary_action=read_more,
+                    footer_note="Bu e-postayı FİKİR Bülten aboneliğiniz kapsamında alıyorsunuz.",
+                    unsubscribe_url=unsubscribe_url,
+                    unsubscribe_label="Abonelikten ayrıl",
+                )
                 send_email_via_smtp(sub.email, subject, html_content)
             except Exception as e:
                 log_mail('ERROR', 'Individual newsletter email failed', {

@@ -402,135 +402,86 @@ def email_export_user_data(current_user):
 
         # İstatistik özetleri — doğrudan model attribute'lerinden oku
         s = user_stats  # kısaltma
-        profile_name = f"{user_data.get('firstName', '')} {user_data.get('lastName', '')}".strip() or user.username
+        profile_name = user.full_name.strip() or user.username
         export_date = datetime.utcnow().strftime('%d.%m.%Y %H:%M')
+
+        from backend.services.email_templates import (
+            esc,
+            email_key_value_table,
+            email_profile_banner,
+            render_email_layout,
+        )
 
         # Profil avatarı: fotoğraf varsa CID embedding, yoksa baş harf avatarı
         initials = ''.join(w[0].upper() for w in profile_name.split()[:2] if w) or '?'
-        avatar_color = user.profile_image_color or '#10B981'
         inline_images = {}
 
-        # DEBUG: Profil fotoğrafı durumunu logla
-        has_profile_image = bool(user.profile_image)
-        logger.info(f"[EMAIL DEBUG] User {user.id} - has_profile_image: {has_profile_image}")
-        if has_profile_image:
-            logger.info(f"[EMAIL DEBUG] profile_image starts with: {user.profile_image[:50]}...")
+        fallback_avatar_html = (
+            f'<div style="width:48px;height:48px;border-radius:50%;background-color:#141414;'
+            f'text-align:center;line-height:48px;color:#FFFFFF;font-family:Arial,sans-serif;font-size:18px;font-weight:700;">{esc(initials)}</div>'
+        )
 
         if user.profile_image and user.profile_image.startswith('data:image'):
-            # Base64 data URI'yi parse et: data:image/jpeg;base64,/9j/4AAQ...
             try:
-                logger.info(f"[EMAIL DEBUG] Parsing base64 image for user {user.id}")
                 header, encoded = user.profile_image.split(',', 1)
-                logger.info(f"[EMAIL DEBUG] Header: {header[:30]}..., encoded length: {len(encoded)}")
                 mime_type = header.split(';')[0].split(':')[1] if ':' in header else 'image/jpeg'
-                logger.info(f"[EMAIL DEBUG] Detected mime_type: {mime_type}")
                 image_data = base64.b64decode(encoded)
-                logger.info(f"[EMAIL DEBUG] Decoded image size: {len(image_data)} bytes")
                 inline_images = {'avatar': (image_data, mime_type)}
-                # CID referansı kullan (Gmail/Outlook uyumlu)
-                avatar_html = f'<img src="cid:avatar" alt="{initials}" width="80" height="80" style="width:80px;height:80px;border-radius:50%;border:3px solid rgba(255,255,255,0.4);object-fit:cover;display:block;margin:0 auto 12px;" />'
-                logger.info(f"[EMAIL DEBUG] Using CID avatar for user {user.id}")
+                avatar_html = (
+                    f'<img src="cid:avatar" alt="{esc(initials)}" width="48" height="48" '
+                    f'style="width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;" />'
+                )
             except Exception as img_err:
                 logger.error(f"[EMAIL DEBUG] Profil fotoğrafı parse hatası: {img_err}")
-                avatar_html = f'<div style="width:80px;height:80px;border-radius:50%;background:{avatar_color};border:3px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><span style="color:#fff;font-size:28px;font-weight:700;line-height:80px;text-align:center;display:block;width:100%;">{initials}</span></div>'
+                avatar_html = fallback_avatar_html
         else:
-            logger.info(f"[EMAIL DEBUG] No valid profile image for user {user.id}, using initials fallback")
-            avatar_html = f'<div style="width:80px;height:80px;border-radius:50%;background:{avatar_color};border:3px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;"><span style="color:#fff;font-size:28px;font-weight:700;line-height:80px;text-align:center;display:block;width:100%;">{initials}</span></div>'
+            avatar_html = fallback_avatar_html
 
-        # HTML email oluştur
-        subject = f"FİKİR - Kişisel Veri Raporunuz ({datetime.utcnow().strftime('%d.%m.%Y')})"
+        subject = f"FİKİR kişisel veri raporunuz ({datetime.utcnow().strftime('%d.%m.%Y')})"
 
-        stats_rows = ""
+        profile_items = [
+            ("Ad soyad", profile_name),
+            ("Kullanıcı adı", f"@{user.username}"),
+            ("E-posta", user.email),
+            ("Üniversite", user_data.get('university') or "-"),
+        ]
         stat_items = [
-            ("Toplam Puan", s.total_points if s else 0),
-            ("Günlük Seri", s.current_streak if s else 0),
-            ("En Uzun Seri", s.longest_streak if s else 0),
-            ("Toplam Tesbih", s.total_tasbih_count if s else 0),
-            ("Toplam Dua", s.total_dua_reads if s else 0),
-            ("Toplam Namaz", s.prayers_tracked if s else 0),
-            ("Vaktinde Kılınan", s.prayers_on_time if s else 0),
-            ("Kuran Sayfa", s.quran_pages_read if s else 0),
-            ("Toplam Kuran Okuma", s.total_quran_reads if s else 0),
-            ("Etkinlik Katılımı", s.activities_joined if s else 0),
-            ("Hatim Tamamlama", s.hatim_completed if s else 0),
-            ("Kullanım Süresi", f"{(s.total_time_spent or 0) // 60} dk" if s else "0 dk"),
+            ("Toplam puan", s.total_points if s else 0),
+            ("Günlük seri", s.current_streak if s else 0),
+            ("En uzun seri", s.longest_streak if s else 0),
+            ("Toplam tesbih", s.total_tasbih_count if s else 0),
+            ("Toplam dua", s.total_dua_reads if s else 0),
+            ("Toplam namaz", s.prayers_tracked if s else 0),
+            ("Vaktinde kılınan", s.prayers_on_time if s else 0),
+            ("Kur'an sayfa", s.quran_pages_read if s else 0),
+            ("Toplam Kur'an okuma", s.total_quran_reads if s else 0),
+            ("Etkinlik katılımı", s.activities_joined if s else 0),
+            ("Hatim tamamlama", s.hatim_completed if s else 0),
+            ("Kullanım süresi", f"{(s.total_time_spent or 0) // 60} dk" if s else "0 dk"),
         ]
-        for label, value in stat_items:
-            stats_rows += f"""
-            <tr>
-                <td style="padding: 10px 15px; border-bottom: 1px solid #f0f0f0; color: #4a5568;">{label}</td>
-                <td style="padding: 10px 15px; border-bottom: 1px solid #f0f0f0; font-weight: 600; color: #1a202c; text-align: right;">{value}</td>
-            </tr>"""
-
-        activity_rows = ""
         detail_items = [
-            ("Tesbih Kayıtları", len(tasbihs)),
-            ("Tesbih Oturumları", len(sessions)),
-            ("Hatim Cüzleri", len(hatim_parts)),
-            ("Etkinlik Katılımları", len(event_participations)),
-            ("Geri Bildirimler", len(feedbacks)),
-            ("Hata Raporları", len(bug_reports)),
+            ("Tesbih kayıtları", len(tasbihs)),
+            ("Tesbih oturumları", len(sessions)),
+            ("Hatim cüzleri", len(hatim_parts)),
+            ("Etkinlik katılımları", len(event_participations)),
+            ("Geri bildirimler", len(feedbacks)),
+            ("Hata raporları", len(bug_reports)),
         ]
-        for label, count in detail_items:
-            activity_rows += f"""
-            <tr>
-                <td style="padding: 10px 15px; border-bottom: 1px solid #f0f0f0; color: #4a5568;">{label}</td>
-                <td style="padding: 10px 15px; border-bottom: 1px solid #f0f0f0; font-weight: 600; color: #1a202c; text-align: right;">{count}</td>
-            </tr>"""
 
-        html_content = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <style>
-                body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; background-color: #f4f7f6; margin: 0; padding: 0; }}
-                .container {{ max-width: 650px; margin: 30px auto; background-color: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border: 1px solid #eee; }}
-                .header {{ background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 35px 20px; text-align: center; color: white; }}
-                .header h1 {{ margin: 0; font-size: 24px; font-weight: 700; }}
-                .header p {{ margin: 8px 0 0; opacity: 0.9; font-size: 14px; }}
-                .content {{ padding: 30px; }}
-                .section {{ margin-bottom: 25px; }}
-                .section-title {{ font-size: 16px; font-weight: 700; color: #1b5e20; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e8f5e9; }}
-                table {{ width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; background: #fafafa; }}
-                .footer {{ padding: 20px; text-align: center; background-color: #fafafa; border-top: 1px solid #f0f0f0; color: #718096; font-size: 12px; }}
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    {avatar_html}
-                    <h1>Kişisel Veri Raporunuz</h1>
-                    <p>{profile_name} &bull; @{user.username}</p>
-                </div>
-                <div class="content">
-                    <div class="section">
-                        <div class="section-title">👤 Profil Bilgileri</div>
-                        <table>
-                            <tr><td style="padding:10px 15px; border-bottom:1px solid #f0f0f0; color:#4a5568;">Ad Soyad</td><td style="padding:10px 15px; border-bottom:1px solid #f0f0f0; font-weight:600; text-align:right;">{profile_name}</td></tr>
-                            <tr><td style="padding:10px 15px; border-bottom:1px solid #f0f0f0; color:#4a5568;">Kullanıcı Adı</td><td style="padding:10px 15px; border-bottom:1px solid #f0f0f0; font-weight:600; text-align:right;">@{user.username}</td></tr>
-                            <tr><td style="padding:10px 15px; border-bottom:1px solid #f0f0f0; color:#4a5568;">E-posta</td><td style="padding:10px 15px; border-bottom:1px solid #f0f0f0; font-weight:600; text-align:right;">{user.email}</td></tr>
-                            <tr><td style="padding:10px 15px; color:#4a5568;">Üniversite</td><td style="padding:10px 15px; font-weight:600; text-align:right;">{user_data.get('university', '-') or '-'}</td></tr>
-                        </table>
-                    </div>
-                    <div class="section">
-                        <div class="section-title">📊 İstatistikler</div>
-                        <table>{stats_rows}</table>
-                    </div>
-                    <div class="section">
-                        <div class="section-title">📋 Veri Detayları</div>
-                        <table>{activity_rows}</table>
-                    </div>
-                </div>
-                <div class="footer">
-                    <p>Bu rapor <strong>{export_date}</strong> tarihinde oluşturulmuştur.</p>
-                    <p>&copy; {datetime.utcnow().year} Fikir Öğrenci Topluluğu. Tüm hakları saklıdır.</p>
-                    <p style="font-size:11px; margin-top:8px; opacity:0.7;">Bu e-posta FİKİR uygulaması üzerinden talep edilmiştir.</p>
-                </div>
-            </div>
-        </body>
-        </html>
-        """
+        html_content = render_email_layout(
+            title="Kişisel veri raporunuz",
+            subtitle=f"{export_date} UTC tarihinde oluşturuldu",
+            preheader="FİKİR hesabınıza ait kişisel veri dışa aktarım raporu.",
+            badge="Veri raporu",
+            badge_tone="neutral",
+            body_blocks=[
+                email_profile_banner(profile_name, user.username, avatar_html),
+                email_key_value_table(profile_items, section_title="Profil bilgileri", mono_keys={"Kullanıcı adı", "E-posta"}),
+                email_key_value_table(stat_items, section_title="İstatistikler"),
+                email_key_value_table(detail_items, section_title="Kayıt özetleri"),
+            ],
+            footer_note="Bu e-posta FİKİR uygulaması üzerinden oluşturduğunuz veri dışa aktarım talebi üzerine gönderilmiştir.",
+        )
 
         success = send_email_via_smtp(user.email, subject, html_content, user.id, inline_images)
 
@@ -2332,20 +2283,42 @@ def verify_telegram_device():
             send_telegram_message(telegram_id, warning_msg)
 
             # 2. Kullanıcıya Email gönder
-            email_subject = "⚠️ FİKİR - Şüpheli Telegram Bağlantı Girişimi Engellendi!"
-            email_content = (
-                f"<h2>Güvenlik Kontrolü Engeli</h2>"
-                f"<p>Merhaba {user.full_name or user.username},</p>"
-                f"<p>Hesabınızı Telegram botumuza bağlama girişimi, eşleştirme başlatan cihaz ile "
-                f"doğrulamayı yapan cihazın uyuşmaması nedeniyle engellenmiştir.</p>"
-                f"<ul>"
-                f"<li><b>Talep Eden Cihaz:</b> {draft_os} ({draft_ip})</li>"
-                f"<li><b>Doğrulayan Cihaz:</b> {curr_os} ({curr_ip})</li>"
-                f"</ul>"
-                f"<p>Eğer bu işlemi siz gerçekleştirmediyseniz, lütfen hemen hesabınızın şifresini değiştiriniz.</p>"
+            from backend.services.email_templates import (
+                email_callout,
+                email_key_value_table,
+                email_paragraph,
+                render_email_layout,
+            )
+
+            email_subject = "FİKİR: Şüpheli Telegram bağlantı girişimi engellendi"
+            email_content = render_email_layout(
+                title="Telegram eşleştirme girişimi engellendi",
+                preheader="Farklı cihaz uyuşmazlığı nedeniyle Telegram bağlantı girişimi engellendi.",
+                badge="Güvenlik",
+                badge_tone="danger",
+                body_blocks=[
+                    email_paragraph(f"Merhaba {user.full_name or user.username},"),
+                    email_paragraph(
+                        "Hesabınızı Telegram botuna bağlama girişimi, eşleştirmeyi başlatan cihaz ile doğrulamayı yapan cihazın uyuşmaması nedeniyle güvenlik kontrolünden geçemedi ve engellendi."
+                    ),
+                    email_key_value_table(
+                        [
+                            ("Talep eden cihaz", f"{draft_os} ({draft_ip or 'Bilinmiyor'})"),
+                            ("Doğrulayan cihaz", f"{curr_os} ({curr_ip or 'Bilinmiyor'})"),
+                        ],
+                        section_title="Cihaz karşılaştırması",
+                        mono_keys={"Talep eden cihaz", "Doğrulayan cihaz"},
+                    ),
+                    email_callout(
+                        "Bu işlemi siz başlatmadıysanız hesap şifrenizi hemen değiştirin ve açık oturumlarınızı kontrol edin.",
+                        title="Ne yapmalısınız?",
+                        tone="warning",
+                    ),
+                ],
+                support_email="destek@fikirogrencitoplulugu.org.tr",
             )
             if user.email:
-                send_email_via_smtp(user.email, email_subject, email_content)
+                send_email_via_smtp(user.email, email_subject, email_content, user_id=user.id)
 
             return jsonify({
                 "success": False, 

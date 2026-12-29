@@ -688,16 +688,28 @@ def test_email(current_user):
             return jsonify({'message': 'Geçersiz email formatı'}), 400
         
         # Test email gönder
-        subject = "Test Email from KalemKalem"
-        html_content = """
-        <html>
-        <body>
-            <h1>Test Email</h1>
-            <p>Bu bir test emailidir. Email yapılandırmanız çalışıyor!</p>
-            <p>Tarih: {}</p>
-        </body>
-        </html>
-        """.format(datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S'))
+        from backend.services.email_templates import email_key_value_table, email_paragraph, render_email_layout
+
+        sent_at = datetime.utcnow().strftime('%d.%m.%Y %H:%M:%S UTC')
+        subject = "FİKİR e-posta yapılandırma testi"
+        html_content = render_email_layout(
+            title="E-posta bağlantısı çalışıyor",
+            preheader="FİKİR e-posta gönderim yapılandırması başarıyla doğrulandı.",
+            badge="Test",
+            badge_tone="brand",
+            body_blocks=[
+                email_paragraph("Bu bir test e-postasıdır. E-posta gönderim yapılandırmanız sorunsuz çalışıyor."),
+                email_key_value_table(
+                    [
+                        ("Alıcı", test_email),
+                        ("Gönderim zamanı", sent_at),
+                        ("Durum", "Başarılı"),
+                    ],
+                    mono_keys={"Alıcı", "Gönderim zamanı"},
+                ),
+            ],
+            footer_note="Bu ileti yönetici panelinden tetiklenen bir sistem testidir.",
+        )
         
         if send_email_via_smtp(test_email, subject, html_content):
             logger.info(f"Test email sent to {test_email}")

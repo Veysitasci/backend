@@ -9,7 +9,8 @@ from datetime import datetime, timedelta
 from backend.extensions import db
 from backend.models.routine import Routine, RoutineParticipant
 from backend.models.user import User
-from backend.services.email_service import send_email_via_smtp, get_unsubscribe_footer_html, log_mail
+from backend.services.email_service import send_email_via_smtp, get_unsubscribe_url, log_mail
+from backend.services.email_templates import email_key_value_table, email_paragraph, render_email_layout
 from backend.utils.helpers import format_turkish_date
 
 logger = logging.getLogger(__name__)
@@ -72,72 +73,38 @@ def send_routine_reminder_emails(app):
                         continue
                         
                     try:
-                        # Unsubscribe footer
-                        unsubscribe_footer = ""
+                        unsubscribe_url = ""
                         if user_id:
                             try:
-                                unsubscribe_footer = get_unsubscribe_footer_html(user_id)
-                            except:
+                                unsubscribe_url = get_unsubscribe_url(user_id)
+                            except Exception:
                                 pass
-                        
-                        subject = f"🔔 Rutin Hatırlatması: {routine.title}"
-                        
-                        # E-posta içeriği (Stylized HTML)
-                        html_content = f"""
-                        <!DOCTYPE html>
-                        <html>
-                        <head>
-                            <meta charset="UTF-8">
-                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                        </head>
-                        <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f7fa;">
-                            <div style="max-width: 600px; margin: 20px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
-                                <!-- Header -->
-                                <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 30px; text-align: center; color: white;">
-                                    <div style="font-size: 3rem; margin-bottom: 10px;">📅</div>
-                                    <h1 style="margin: 0; font-size: 1.5rem; font-weight: 700;">Rutin Hatırlatması</h1>
-                                    <p style="margin: 5px 0 0; opacity: 0.9;">Yarınki rutininiz için hazır mısınız?</p>
-                                </div>
-                                
-                                <!-- Content -->
-                                <div style="padding: 30px;">
-                                    <p style="font-size: 1rem; color: #374151;">Merhaba <strong>{name}</strong>,</p>
-                                    <p style="color: #4b5563; line-height: 1.6;">Katıldığınız <strong>{routine.title}</strong> rutini yarın gerçekleşecektir. Bilgileri aşağıda bulabilirsiniz:</p>
-                                    
-                                    <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
-                                        <div style="margin-bottom: 10px;">
-                                            <span style="color: #065f46; font-weight: 700;">📅 Tarih:</span>
-                                            <span style="color: #064e3b; margin-left: 5px;">{tomorrow_date_str}</span>
-                                        </div>
-                                        <div style="margin-bottom: 10px;">
-                                            <span style="color: #065f46; font-weight: 700;">⏰ Saat:</span>
-                                            <span style="color: #064e3b; margin-left: 5px;">{routine.start_time} - {routine.end_time or '...'}</span>
-                                        </div>
-                                        <div>
-                                            <span style="color: #065f46; font-weight: 700;">📍 Konum:</span>
-                                            <span style="color: #064e3b; margin-left: 5px;">{routine.location or ('Online' if routine.is_online else 'Belirtilmemiş')}</span>
-                                        </div>
-                                    </div>
-                                    
-                                    <p style="color: #4b5563; line-height: 1.6;">Herhangi bir sorunuz olursa bizimle iletişime geçmekten çekinmeyin.</p>
-                                    
-                                    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #e5e7eb; text-align: center;">
-                                        <p style="margin: 0; color: #6b7280; font-size: 0.9rem;">Görüşmek dileğiyle,</p>
-                                        <p style="margin: 5px 0 0; color: #10b981; font-weight: 700;">FİKİR Öğrenci Topluluğu</p>
-                                    </div>
-                                </div>
-                                
-                                <!-- Footer -->
-                                <div style="background: #f9fafb; padding: 20px; text-align: center; font-size: 0.8rem; color: #9ca3af;">
-                                    <p style="margin: 0;">© 2024-2025 FİKİR Öğrenci Topluluğu</p>
-                                    {unsubscribe_footer}
-                                </div>
-                            </div>
-                        </body>
-                        </html>
-                        """
-                        
-                        success = send_email_via_smtp(email, subject, html_content)
+
+                        subject = f"Rutin hatırlatması: {routine.title}"
+                        time_range = f"{routine.start_time} - {routine.end_time}" if routine.end_time else str(routine.start_time)
+                        location_str = routine.location or ('Çevrimiçi' if routine.is_online else 'Belirtilmemiş')
+
+                        html_content = render_email_layout(
+                            title="Yarınki rutininiz",
+                            subtitle=routine.title,
+                            preheader=f"{routine.title} yarın {time_range} saatinde gerçekleşecek.",
+                            badge="Rutin",
+                            badge_tone="brand",
+                            body_blocks=[
+                                email_paragraph(f"Merhaba {name},"),
+                                email_paragraph(f"Katıldığınız {routine.title} rutini yarın gerçekleşecektir."),
+                                email_key_value_table([
+                                    ("Tarih", tomorrow_date_str),
+                                    ("Saat", time_range),
+                                    ("Konum", location_str),
+                                ]),
+                            ],
+                            footer_note="Herhangi bir sorunuz olursa bizimle iletişime geçebilirsiniz.",
+                            support_email="info@fikirogrencitoplulugu.org.tr",
+                            unsubscribe_url=unsubscribe_url,
+                        )
+
+                        success = send_email_via_smtp(email, subject, html_content, user_id=user_id)
                         if success:
                             total_sent += 1
                             log_mail('SUCCESS', f'Rutin hatırlatma gönderildi: {routine.title}', {"email": email})

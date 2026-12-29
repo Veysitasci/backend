@@ -351,17 +351,24 @@ def respond_to_message(current_user, message_id):
         # Bildirim gönder (Eğer anlık cevap ise)
         if send_immediately:
             try:
-                # Email gönderimi
-                email_subject = "Geri Bildiriminiz Hakkında"
-                email_content = f"""
-                <h3>Merhaba {message.name},</h3>
-                <p>Gönderdiğiniz geri bildirime yönetici tarafından cevap verildi:</p>
-                <div style="background-color: #f9f9f9; padding: 15px; border-left: 5px solid #10b981; border-radius: 8px; margin: 20px 0; font-style: italic; color: #374151;">
-                    {response}
-                </div>
-                <p>Başka bir sorunuz olursa bizimle iletişime geçmekten çekinmeyin.</p>
-                <p>İyi günler dileriz,<br><b>FİKİR Öğrenci Topluluğu Yönetimi</b></p>
-                """
+                from backend.services.email_service import get_unsubscribe_url
+                from backend.services.email_templates import email_paragraph, email_quote_box, render_email_layout
+
+                email_subject = "FİKİR: Geri bildiriminize yanıt verildi"
+                email_content = render_email_layout(
+                    title="Geri bildiriminize yanıt verildi",
+                    preheader="Yönetim ekibimiz gönderdiğiniz mesaja yanıt verdi.",
+                    badge="Destek",
+                    badge_tone="brand",
+                    body_blocks=[
+                        email_paragraph(f"Merhaba {message.name},"),
+                        email_paragraph("Gönderdiğiniz mesaj incelendi ve yönetim ekibimiz tarafından yanıtlandı."),
+                        email_quote_box(response, label="Yönetici yanıtı"),
+                    ],
+                    footer_note="Başka bir sorunuz olursa uygulama üzerinden bizimle tekrar iletişime geçebilirsiniz.",
+                    support_email="destek@fikirogrencitoplulugu.org.tr",
+                    unsubscribe_url=get_unsubscribe_url(message.user_id) if message.user_id else None,
+                )
                 
                 if message.user_id:
                     # Kayıtlı kullanıcı ise bildirim tercihlerine göre gönder

@@ -1503,104 +1503,31 @@ def email_spiritual_report_route(current_user):
         if not stats.last_ai_analysis_text:
             return jsonify({'message': 'Paylaşılacak analiz bulunamadı. Önce bir analiz oluşturun.'}), 404
             
-        # E-posta içeriği (Premium Tasarım)
-        subject = f"FİKİR Manevi Tekamül Raporu - {datetime.now().strftime('%d.%m.%Y')}"
-        
-        # markdown-to-html dönüşümleri (Regex ile daha güvenli)
-        def markdown_to_html(text):
-            # Önce satır bazlı işlemleri yap (Headerlar)
-            lines = text.split('\n')
-            processed_lines = []
-            
-            in_list = False
-            for line in lines:
-                original_line = line.strip()
-                if not original_line:
-                    if in_list:
-                        processed_lines.append('</ul>')
-                        in_list = False
-                    processed_lines.append('<br>')
-                    continue
-                
-                # Headerlar
-                if original_line.startswith('### '):
-                    line = f'<h3 style="color: #2e7d32; margin-top: 15px; margin-bottom: 8px;">{original_line[4:]}</h3>'
-                elif original_line.startswith('## '):
-                    line = f'<h2 style="color: #1b5e20; border-bottom: 2px solid #e8f5e9; padding-bottom: 5px; margin-top: 20px; margin-bottom: 10px;">{original_line[3:]}</h2>'
-                elif original_line.startswith('# '):
-                    line = f'<h1 style="color: #1b5e20; text-align: center; margin-bottom: 15px;">{original_line[2:]}</h1>'
-                
-                # Listeler
-                elif original_line.startswith('- ') or original_line.startswith('* '):
-                    if not in_list:
-                        processed_lines.append('<ul style="padding-left: 20px; margin-bottom: 10px;">')
-                        in_list = True
-                    line = f'<li style="margin-bottom: 5px;">{original_line[2:]}</li>'
-                else:
-                    if in_list:
-                        processed_lines.append('</ul>')
-                        in_list = False
-                    line = original_line
-                
-                # Satır içi elementler (Bold)
-                # **text** -> <strong>text</strong> (üst üste binmeyi önlemek için tek seferde regex ile)
-                line = re.sub(r'\*\*(.*?)\*\*', r'<strong>\1</strong>', line)
-                
-                processed_lines.append(line)
-            
-            if in_list:
-                processed_lines.append('</ul>')
-                
-            return ''.join(processed_lines)
+        from backend.services.email_templates import (
+            email_markdown,
+            email_quote_box,
+            render_email_layout,
+        )
 
-        content_html = markdown_to_html(stats.last_ai_analysis_text)
+        # E-posta içeriği (Minimal Tasarım)
+        report_date = datetime.now().strftime('%d.%m.%Y')
+        subject = f"FİKİR Manevi Tekamül Raporunuz ({report_date})"
 
-        html_content = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <style>
-                body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.7; color: #333; background-color: #f4f7f6; margin: 0; padding: 0; }}
-                .container {{ max-width: 650px; margin: 30px auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.08); border: 1px solid #eee; }}
-                .header {{ background-color: #10b981; background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 35px 20px; text-align: center; color: white; }}
-                .header h1 {{ margin: 0; font-size: 26px; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }}
-                .header p {{ margin: 8px 0 0; opacity: 0.9; font-size: 15px; }}
-                .content {{ padding: 35px; background-color: #ffffff; }}
-                .report-box {{ background-color: #fff; border-radius: 10px; padding: 5px; color: #2d3748; }}
-                .footer {{ padding: 25px; text-align: center; background-color: #fafafa; border-top: 1px solid #f0f0f0; color: #718096; font-size: 13px; }}
-                .badge {{ display: inline-block; padding: 5px 14px; background-color: #eefdf5; color: #065f46; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 25px; letter-spacing: 0.5px; border: 1px solid #d1fae5; }}
-                .quote-box {{ margin-top: 30px; text-align: center; background-color: #f9fafb; padding: 20px; border-radius: 8px; border: 1px dashed #cbd5e0; }}
-                .quote {{ font-style: italic; color: #4a5568; font-size: 15px; }}
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h1>Sana Özel Manevi Tekamül Raporu</h1>
-                    <p>FİKİR Akıllı Analiz Sistemi</p>
-                </div>
-                <div class="content">
-                    <div style="text-align: center;"><div class="badge">Kişiselleştirilmiş Analiz</div></div>
-                    <div class="report-box">
-                        {content_html}
-                    </div>
-                    <div class="quote-box">
-                        <div class="quote">"İki günü bir olan ziyandadır."</div>
-                    </div>
-                </div>
-                <div class="footer">
-                    <p>Bu rapor <strong>{datetime.now().strftime('%d %B %Y')}</strong> tarihinde yapay zeka tarafından senin için özel olarak hazırlanmıştır.</p>
-                    <p>&copy; {datetime.now().year} Fikir Öğrenci Topluluğu. Tüm hakları saklıdır.</p>
-                    <p style="font-size: 11px; margin-top: 10px; opacity: 0.8;">Lütfen bu e-postayı cevaplamayın. Destek için uygulama üzerinden bize ulaşabilirsiniz.</p>
-                </div>
-            </div>
-        </body>
-        </html>
-        """
-        
+        html_content = render_email_layout(
+            title="Manevi tekamül raporunuz",
+            subtitle=f"FİKİR Akıllı Analiz · {report_date}",
+            preheader="Kişiselleştirilmiş manevi tekamül raporunuz hazır.",
+            badge="Kişisel analiz",
+            badge_tone="brand",
+            body_blocks=[
+                email_markdown(stats.last_ai_analysis_text),
+                email_quote_box("İki günü bir olan ziyandadır."),
+            ],
+            footer_note=f"Bu rapor {report_date} tarihinde FİKİR uygulaması üzerinden oluşturuldu. Destek için uygulama üzerinden bize ulaşabilirsiniz.",
+        )
+
         # E-postayı gönder
-        success = send_email_via_smtp(current_user.email, subject, html_content)
+        success = send_email_via_smtp(current_user.email, subject, html_content, user_id=current_user.id)
         
         if success:
             logger.info(f"Spiritual report emailed to {current_user.email}")

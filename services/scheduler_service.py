@@ -103,27 +103,36 @@ def send_activity_reminder(activity):
         # ✅ Database columns: event_date, event_time
         activity_date_formatted = format_turkish_date(activity.event_date, include_day=True)
         
-        subject = f"Etkinlik Hatırlatma: {activity.title}"
+        subject = f"Etkinlik hatırlatması: {activity.title}"
+        from backend.services.email_service import get_unsubscribe_url
+        from backend.services.email_templates import email_key_value_table, email_paragraph, render_email_layout
 
         for participant in participants:
             participant_name = participant.name or participant.guest_name or "Değerli Katılımcı"
             participant_email = participant.email
-            
+            participant_user_id = getattr(participant, "user_id", None)
+
             if participant_email:
-                html_content = f"""
-                <html>
-                <body style="font-family: Arial, sans-serif;">
-                    <h2>🎉 Yarın Etkinlik Var!</h2>
-                    <p>Merhaba {participant_name},</p>
-                    <p><strong>'{activity.title}'</strong> etkinliği yarın başlıyor!</p>
-                    <p><strong>📅 Tarih:</strong> {activity_date_formatted}</p>
-                    <p><strong>🕐 Saat:</strong> {activity.event_time}</p>
-                    <p><strong>📍 Konum:</strong> {activity.location}</p>
-                    <p>Seni orada görmek için sabırsızlanıyoruz! 🎊</p>
-                </body>
-                </html>
-                """
-                send_email_via_smtp(participant_email, subject, html_content)
+                html_content = render_email_layout(
+                    title="Etkinliğiniz yarın başlıyor",
+                    subtitle=activity.title,
+                    preheader=f"{activity.title} etkinliği yarın {activity.event_time} saatinde başlıyor.",
+                    badge="Hatırlatma",
+                    badge_tone="warning",
+                    body_blocks=[
+                        email_paragraph(f"Merhaba {participant_name},"),
+                        email_paragraph(f"Kayıt olduğunuz {activity.title} etkinliği yarın başlıyor."),
+                        email_key_value_table([
+                            ("Etkinlik", activity.title),
+                            ("Tarih", activity_date_formatted),
+                            ("Saat", activity.event_time),
+                            ("Konum", activity.location),
+                        ]),
+                    ],
+                    footer_note="Etkinliğe zamanında katılmanızı rica ederiz.",
+                    unsubscribe_url=get_unsubscribe_url(participant_user_id) if participant_user_id else None,
+                )
+                send_email_via_smtp(participant_email, subject, html_content, user_id=participant_user_id)
                 
     except Exception as e:
         logger.error(f"❌ Error in send_activity_reminder: {e}")

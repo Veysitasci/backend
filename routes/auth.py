@@ -31,6 +31,7 @@ import secrets
 import random
 import hmac
 import ipaddress
+from urllib.parse import urlparse
 from typing import Dict
 
 logger = logging.getLogger(__name__)
@@ -257,6 +258,14 @@ VERIFICATION_CODE_MINUTES = 24 * 60
 # Art arda isteklerde aynı kod gider; kullanıcı hangi e-postayı açarsa açsın kod çalışır
 VERIFICATION_REUSE_MINUTES = 60
 VERIFICATION_MAX_ATTEMPTS = 5
+
+
+def _is_local_origin(origin: str) -> bool:
+    """Yalnızca geliştirme sunucusu; 'localhost.baska-site.com' gibi adresler sayılmaz"""
+    try:
+        return urlparse(origin or '').hostname in ('localhost', '127.0.0.1')
+    except ValueError:
+        return False
 
 
 def _user_by_email(email: str):
@@ -1274,12 +1283,13 @@ def forgot_password():
         if app_client == 'FIKIR-Quran-API':
             base_url = current_app.config.get('BASE_URL', 'https://backend-ayqe.onrender.com').rstrip('/')
             reset_frontend_url = f"{base_url}/reset-password"
-        elif origin and any(h in origin for h in ['localhost', '127.0.0.1']):
+        elif _is_local_origin(origin):
             reset_frontend_url = f"{origin}/auth/reset-password"
+        elif os.environ.get("STUDENT_SITE_URL"):
+            reset_frontend_url = f"{os.environ['STUDENT_SITE_URL'].strip().rstrip('/')}/auth/reset-password"
         else:
-            # Web ve Mobil: ana site üzerinden (mobil uygulama deep-link desteği yok)
-            web_base = os.environ.get("FRONTEND_URL", "https://fikirogrencitoplulugu.org.tr")
-            reset_frontend_url = f"{web_base}/auth/reset-password"
+            # Öğrenci sitesi yayında değilken bağlantı portalın çalışan sıfırlama sayfasına gider
+            reset_frontend_url = None
         
         if send_password_reset_email(user.email, reset_token, frontend_url=reset_frontend_url):
             logger.info(f"Password reset email sent to: {user.email} (client: {app_client or 'web'})")
