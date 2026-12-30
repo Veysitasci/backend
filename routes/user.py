@@ -2132,10 +2132,8 @@ def link_telegram_bot():
             return jsonify({"success": False, "message": "Geçersiz veya süresi dolmuş kod."}), 400
 
         # return verification URL for Quran API portal
-        import os
         from flask import current_app
-        frontend_url = os.getenv('QURAN_API_URL') or current_app.config.get('QURAN_API_URL', 'https://api.fikirogrencitoplulugu.org.tr')
-        verification_url = f"{frontend_url.rstrip('/')}/verify-telegram-device?token={otp}&tg_id={telegram_id}"
+        verification_url = f"{current_app.config['PORTAL_URL']}/verify-telegram-device?token={otp}&tg_id={telegram_id}"
 
         logger.info(f"Telegram link verification requested via bot - User: {user.username}, Telegram ID: {telegram_id}")
         return jsonify({
@@ -2199,6 +2197,7 @@ def telegram_device_info():
 def verify_telegram_device():
     try:
         import os
+        from flask import current_app
         from backend.models.user import User
         from backend.extensions import db
         from datetime import datetime
@@ -2342,7 +2341,7 @@ def verify_telegram_device():
         db.session.commit()
 
         # Bot üzerinden başarı mesajı ve zengin butonlar gönder
-        portal_url = "https://api.fikirogrencitoplulugu.org.tr"
+        portal_url = current_app.config['PORTAL_URL']
         success_keyboard = {
             "inline_keyboard": [
                 [

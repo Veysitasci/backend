@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 FIKIR Quran Portal - Next-Gen Telegram Bot Engine
-Tüm yönlendirmeler api.fikirogrencitoplulugu.org.tr adresine yapılmıştır.
+Sayfa düğmeleri siteye (PORTAL_URL), veri istekleri backend'e (API_BASE_URL) gider.
 Telegram WebApp (In-App Modal) desteği ile tüm web sayfaları doğrudan Telegram içinde açılır.
 """
 
@@ -47,15 +47,18 @@ if os.path.exists(ENV_FILE):
 
 BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
 MASTER_API_TOKEN = os.getenv('MASTER_API_TOKEN')
-BOT_INTERNAL_SECRET = os.getenv('TELEGRAM_BOT_INTERNAL_SECRET') or MASTER_API_TOKEN
-APP_SECRET_KEY = os.getenv('APP_SECRET_KEY', '')
+# Backend üçünü de kabul eder (utils/bot_auth.py); ayrı bir anahtar yoksa botun kendi anahtarı yeter
+BOT_INTERNAL_SECRET = os.getenv('TELEGRAM_BOT_INTERNAL_SECRET') or MASTER_API_TOKEN or BOT_TOKEN
+APP_SECRET_KEY = os.getenv('APP_SECRET_KEY', '').strip()
 
 if not BOT_TOKEN:
     print("[ERROR] TELEGRAM_BOT_TOKEN ortam değişkeni tanımlı değil! Lütfen .env dosyasını kontrol edin.")
     raise SystemExit(1)
 
-API_BASE_URL = os.getenv('BACKEND_INTERNAL_URL', 'http://127.0.0.1:5000').rstrip('/')
-PORTAL_URL = "https://api.fikirogrencitoplulugu.org.tr"
+# Bot backend ile aynı makinede çalışır; kapı numarası gunicorn.conf.py ile aynı değişkenden gelir
+API_BASE_URL = (os.getenv('BACKEND_INTERNAL_URL') or f"http://127.0.0.1:{os.getenv('PORT', '5000')}").rstrip('/')
+BACKEND_PUBLIC_URL = (os.getenv('RENDER_EXTERNAL_URL') or 'https://backend-ayqe.onrender.com').rstrip('/')
+PORTAL_URL = (os.getenv('PORTAL_URL') or 'https://api.dolunaydigital.com').strip().rstrip('/')
 TELEGRAM_API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
@@ -247,8 +250,8 @@ def md_escape(text):
 def generate_app_token(device_id="telegram-bot"):
     if not APP_SECRET_KEY:
         return "telegram-bot:0:none"
-    timestamp = str(int(time.time()))
-    signature_input = f"{device_id}:{timestamp}:1.1.0"
+    timestamp = str(int(time.time() * 1000))  # utils/app_token.py milisaniye bekler
+    signature_input = f"{device_id}:{timestamp}:{os.getenv('APP_VERSION', '1.1.0')}"
     return f"{device_id}:{timestamp}:{hmac.new(APP_SECRET_KEY.encode('utf-8'), signature_input.encode('utf-8'), hashlib.sha256).hexdigest()}"
 
 
@@ -272,7 +275,7 @@ def tg_request(method, data=None, timeout=35):
 def backend_api(endpoint, method="POST", data=None):
     urls_to_try = [
         f"{API_BASE_URL}{endpoint}",
-        f"{PORTAL_URL}{endpoint}"
+        f"{BACKEND_PUBLIC_URL}{endpoint}"
     ]
     app_token = generate_app_token()
     headers = {
@@ -1303,9 +1306,13 @@ def play_surah(chat_id, sure_no):
             title = f"{s_no}. {s_name}"
     else:
         local_path = os.path.join(BACKEND_DIR, 'uploads', 'quran-audio', 'full_audio', f"{s_no:03d}.mp3")
-        stream_url = f"{PORTAL_URL}/api/telegram/audio/surah/{s_no}?lang=tr"
+        # Mealli dosya sunucuda yoksa Telegram'ın indirebileceği açık adres verilir
+        stream_url = f"https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/{s_no}.mp3"
         title = f"{s_no}. {s_name} Suresi"
-        performer = "Saad Al-Ghamdi & Hayri Küçükdeniz - FİKİR Quran"
+        if os.path.exists(local_path):
+            performer = "Saad Al-Ghamdi & Hayri Küçükdeniz - FİKİR Quran"
+        else:
+            performer = "Mishary Rashid Alafasy - FİKİR Quran"
 
     caption = t['audio_caption_surah'].format(
         s_no=s_no,
@@ -1483,9 +1490,6 @@ def handle_start(chat_id, user_first_name="Kullanıcı", text="/start", message_
 
         if res.get("success"):
             verify_url = res.get("verification_url", "")
-            if "fikirogrencitoplulugu.org.tr" in verify_url and "api." not in verify_url:
-                verify_url = verify_url.replace("https://fikirogrencitoplulugu.org.tr", PORTAL_URL)
-                verify_url = verify_url.replace("https://quran.fikirogrencitoplulugu.org.tr", PORTAL_URL)
 
             display_name = res.get("full_name") or res.get("username") or user_first_name
             if not display_name or display_name.strip() in [".", ",", "-"]:
@@ -2109,16 +2113,21 @@ def handle_ayet(chat_id, text, message_id=None):
         send_msg(chat_id, f"⚠️ *{tr_name}* ({count} {t['verse_count_lbl']}).")
         return
 
-    res = backend_api(f"/api/fikir/quran/v2/{user_lang}/{edition}/surah/{s_no}/{a_no}", "GET")
-    data = res.get("data") or {}
+    def ayah_text(lang_code, lang_edition):
+        res = backend_api(f"/api/fikir/quran/v2/{lang_code}/{lang_edition}/surah/{s_no}/{a_no}", "GET")
+        return ((res.get("data") or {}).get("ayah") or {}).get("text") or ""
 
-    ar_text = data.get("text_ar") or ""
-    trans_text = data.get("translation") or data.get("text") or data.get("text_tr") or ""
+    trans_text = ayah_text(user_lang, edition)
+    ar_text = "" if user_lang == "ar" else ayah_text("ar", SUPPORTED_LANGUAGES["ar"]["edition"])
+    if not trans_text:
+        send_msg(chat_id, "⚠️ Ayet şu anda yüklenemedi. Lütfen biraz sonra tekrar deneyin.")
+        return
+    ar_line = f"_{ar_text}_\n\n" if ar_text else ""
 
     s_name = get_surah_display_name(s_no, user_lang)
     msg = (
         f"*{s_name.upper()}, {a_no}* ({ar_name})\n\n"
-        f"_{ar_text}_\n\n"
+        f"{ar_line}"
         f"\"{trans_text}\"\n\n"
         f"🌐 *{t['translation_lang_lbl']}:* {SUPPORTED_LANGUAGES.get(user_lang, {}).get('label', user_lang)}"
     )
@@ -2166,8 +2175,10 @@ def handle_search(chat_id, query):
         total = len(data)
         results_text = ""
         for idx, item in enumerate(data[:4], 1):
-            s_num = item.get("surah") or item.get("surah_id", 1)
-            a_num = item.get("ayah") or item.get("ayah_id", 1)
+            # Yeri bilinmeyen ayete varsayılan sure/ayet yazma: yanlış kaynak göstermekten iyidir
+            s_num, a_num = item.get("surah_number"), item.get("numberInSurah")
+            if not s_num or not a_num:
+                continue
             s_name, _, _, _ = SURAHS.get(int(s_num), ("", "", 0, ""))
             tr = item.get("text") or item.get("translation") or ""
             if len(tr) > 130:
@@ -2184,7 +2195,7 @@ def handle_search(chat_id, query):
         keyboard = {
             "inline_keyboard": [
                 [
-                    {"text": "🔍 Portal (Modal)", "web_app": {"url": f"{PORTAL_URL}/search?q={encoded_q}"}}
+                    {"text": "🔍 Portal (Modal)", "web_app": {"url": PORTAL_URL}}
                 ],
                 [
                     {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}

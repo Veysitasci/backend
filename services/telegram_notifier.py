@@ -26,7 +26,7 @@ except ImportError:
         logger = logging.getLogger(__name__)
 
 
-PORTAL_URL = "https://api.fikirogrencitoplulugu.org.tr"
+PORTAL_URL = (os.getenv('PORTAL_URL') or 'https://api.dolunaydigital.com').strip().rstrip('/')
 
 
 # Örnek seçkin ayet havuzu (veritabanı fallback için)

@@ -27,7 +27,9 @@ services:
       - key: ENABLE_DB_REQUEST_LOGGING
         value: "false"
       - key: ENABLE_TELEGRAM_BOT
-        value: "false"
+        value: "true"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: HF_TOKEN
@@ -43,6 +45,8 @@ services:
       - key: KEEP_ALIVE_SECRET
         sync: false
       - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
         sync: false
       - key: GAS_MAIL_WEBHOOK_URL
         sync: false

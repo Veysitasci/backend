@@ -185,9 +185,72 @@ def _send_email_via_gas(
         return False
 
 
+def _send_email_via_resend(
+    to_email: str,
+    subject: str,
+    html_content: str,
+    plain_text: str,
+    sender_name: str,
+    reply_to: str = None,
+    inline_images: dict = None,
+    user_id: int = None,
+) -> bool:
+    """
+    Resend ile kendi alan adımızdan gönderir (HTTPS, Render'da SMTP kapıları kapalı olsa da çalışır).
+    RESEND_API_KEY: yalnızca gönderme izni olan anahtar.
+    RESEND_FROM_ADDRESS: Resend'de doğrulanmış alan adındaki gönderen adresi.
+    """
+    api_key = (os.environ.get("RESEND_API_KEY") or "").strip()
+    if not api_key:
+        return False
+
+    from_address = (os.environ.get("RESEND_FROM_ADDRESS") or "destek@dolunaydigital.com").strip()
+    payload = {
+        "from": f"{sender_name} <{from_address}>",
+        "to": [to_email],
+        "subject": subject,
+        "html": html_content,
+        "text": plain_text or " ",
+    }
+    if reply_to:
+        payload["reply_to"] = reply_to
+    unsubscribe_url = get_unsubscribe_url(user_id)
+    if unsubscribe_url:
+        payload["headers"] = {"List-Unsubscribe": f"<{unsubscribe_url}>"}
+    if inline_images:
+        payload["attachments"] = [
+            {
+                "content": base64.b64encode(image_data).decode("ascii"),
+                "filename": f"{cid}.{(mime_type or 'image/jpeg').split('/')[-1]}",
+                "content_type": mime_type or "image/jpeg",
+                "content_id": cid,
+            }
+            for cid, (image_data, mime_type) in inline_images.items()
+        ]
+
+    # Aynı kimlikle yinelenen istek ikinci kez posta göndermez; bağlantı koparsa güvenle tekrar denenir
+    headers = {"Authorization": f"Bearer {api_key}", "Idempotency-Key": str(uuid.uuid4())}
+    error = None
+    for _ in range(2):
+        try:
+            resp = requests.post("https://api.resend.com/emails", json=payload, headers=headers, timeout=15)
+        except requests.RequestException as e:
+            error = type(e).__name__
+            continue
+        if resp.ok:
+            log_mail('SUCCESS', 'Email Resend üzerinden gönderildi', {"email": to_email})
+            return True
+        error = f"HTTP {resp.status_code}: {(resp.text or '')[:300]}"
+        if resp.status_code < 500:
+            break
+
+    log_mail('ERROR', 'Resend gönderemedi', {"email": to_email, "error": error})
+    return False
+
 def send_email_via_smtp(to_email: str, subject: str, html_content: str, user_id: int = None, inline_images: dict = None) -> bool:
     """
     E-posta gönder:
+    - `RESEND_API_KEY` tanımlıysa önce Resend ile kendi alan adımızdan; olmazsa aşağıdaki yolla.
     - `GAS_MAIL_WEBHOOK_URL` tanımlıysa HTTPS (443) üzerinden Google Apps Script köprüsünü kullanır (Render Free / $0 / domainsiz uyumlu).
     - Değilse standart SMTP ile gönderir.
 
@@ -216,10 +279,25 @@ def send_email_via_smtp(to_email: str, subject: str, html_content: str, user_id:
         "inline_images": len(inline_images) if inline_images else 0
     })
 
+    sender_name = (os.environ.get("MAIL_SENDER_NAME") or "Dolunay Digital").strip()
+    reply_to = (os.environ.get("MAIL_REPLY_TO") or "").strip() or None
+
+    # ── Kendi alan adımız (Resend) ──
+    if (os.environ.get("RESEND_API_KEY") or "").strip():
+        if _send_email_via_resend(
+            to_email=to_email,
+            subject=subject,
+            html_content=html_content,
+            plain_text=_html_to_plain_text(html_content),
+            sender_name=sender_name,
+            reply_to=reply_to,
+            inline_images=inline_images,
+            user_id=user_id,
+        ):
+            return True
+
     # ── Render Free / $0 HTTPS Mail Bridge (Google Apps Script) ──
     if (os.environ.get("GAS_MAIL_WEBHOOK_URL") or "").strip():
-        sender_name = (os.environ.get("MAIL_SENDER_NAME") or "Dolunay Digital").strip()
-        reply_to = (os.environ.get("MAIL_REPLY_TO") or "").strip() or None
         plain_text = _html_to_plain_text(html_content)
         return _send_email_via_gas(
             to_email=to_email,
