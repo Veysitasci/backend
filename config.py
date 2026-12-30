@@ -147,6 +147,7 @@ class Config:
         frontend_url = os.getenv('FRONTEND_URL', '')
         # Hem FRONTEND_URL hem de geliştirme ortamları için izin ver
         ALLOWED_ORIGINS = [
+            'https://api.dolunaydigital.com',
             'https://fikirogrencitoplulugu.org.tr',
             'https://www.fikirogrencitoplulugu.org.tr',
             'https://quran.fikirogrencitoplulugu.org.tr',

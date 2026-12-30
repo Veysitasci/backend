@@ -450,7 +450,7 @@ def create_app():
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 "img-src 'self' data: https:; "
                 "font-src 'self' data: https://fonts.gstatic.com; "
-                "connect-src 'self' https://backend-ayqe.onrender.com https://api.fikirogrencitoplulugu.org.tr https://www.googleapis.com https://challenges.cloudflare.com; "
+                "connect-src 'self' https://api.dolunaydigital.com https://backend-ayqe.onrender.com https://api.fikirogrencitoplulugu.org.tr https://www.googleapis.com https://challenges.cloudflare.com; "
                 "frame-src 'self' https://challenges.cloudflare.com https://accounts.google.com; "
                 "media-src 'self' blob: https://us.aws.cdn.hf.co https://cdn.islamic.network https:; "
                 "worker-src 'self' blob:; "
@@ -580,6 +580,7 @@ def create_app():
     
     # İzin verilen web siteleri (Origin bazlı kontrol)
     ALLOWED_WEB_ORIGINS = [
+        'https://api.dolunaydigital.com',  # Yeni API adresi
         'https://fikirogrencitoplulugu.org.tr',
         'https://www.fikirogrencitoplulugu.org.tr',
         'https://quran.fikirogrencitoplulugu.org.tr',
