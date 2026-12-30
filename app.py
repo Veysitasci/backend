@@ -550,6 +550,9 @@ def create_app():
         '/',                         # Portal Root / Server Dashboard
         '/favicon.ico', 
         '/api/notification-sounds',  # Bildirim sesleri listesi
+        # E-postadaki bağlantılar; tarayıcıdan açılır, içlerindeki imzalı kod doğrulanır
+        '/api/unsubscribe',
+        '/api/newsletter/unsubscribe',
         # FİKİR Mobil Uygulama & Google Play Politika Sayfaları (Sadece Statik HTML / Bilgilendirme)
         '/app',
         '/privacy',

@@ -644,6 +644,9 @@ def unsubscribe_email():
         
         # Token'ı decode et
         payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        # Adres anahtarsız açık: yalnızca bu iş için üretilen kod geçsin (oturum kodu vb. geçmesin)
+        if payload.get("type") != "unsubscribe":
+            return jsonify({"message": "Geçersiz token."}), 400
         user_id = int(payload["sub"])
         
         # Kullanıcıyı bul
