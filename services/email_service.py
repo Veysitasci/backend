@@ -19,6 +19,7 @@ from functools import wraps
 from html import unescape
 from pathlib import Path
 import jwt
+from backend.services.mail_brand import DOLUNAY, FIKIR, current_brand, get_sender_name, get_site_url, uses_brand
 from backend.utils.helpers import format_turkish_date
 from backend.models.event import ActivityParticipant
 from backend.services.email_templates import (
@@ -279,7 +280,7 @@ def send_email_via_smtp(to_email: str, subject: str, html_content: str, user_id:
         "inline_images": len(inline_images) if inline_images else 0
     })
 
-    sender_name = (os.environ.get("MAIL_SENDER_NAME") or "Dolunay Digital").strip()
+    sender_name = get_sender_name()
     reply_to = (os.environ.get("MAIL_REPLY_TO") or "").strip() or None
 
     # ── Kendi alan adımız (Resend) ──
@@ -520,6 +521,7 @@ def get_unsubscribe_footer_html(user_id: int = None) -> str:
     return ""
 
 
+@uses_brand(FIKIR)
 def send_welcome_email(user_email: str, user_name: str, user_id: int) -> bool:
     """Yeni üyeye hoş geldin emaili gönder"""
     try:
@@ -542,7 +544,7 @@ def send_welcome_email(user_email: str, user_name: str, user_id: int) -> bool:
                     ("Profilinizi tamamlayın", "İlgi alanlarınızı belirleyerek size uygun duyuruları alın."),
                 ]),
             ],
-            primary_action=("Hesabımı aç", f"{get_portal_url()}/profile"),
+            primary_action=("Hesabımı aç", f"{get_site_url()}/profile"),
             support_email="info@fikirogrencitoplulugu.org.tr",
             unsubscribe_url=get_unsubscribe_url(user_id),
         )
@@ -552,6 +554,7 @@ def send_welcome_email(user_email: str, user_name: str, user_id: int) -> bool:
         return False
 
 
+@uses_brand(FIKIR)
 def send_activity_approved_email(participant_email: str, participant_name: str, activity_title: str, activity_date: str, activity_location: str, user_id: int) -> bool:
     """Etkinlik onay emaili gönder"""
     try:
@@ -591,6 +594,7 @@ def send_activity_approved_email(participant_email: str, participant_name: str, 
         return False
 
 
+@uses_brand(FIKIR)
 def send_activity_reminder_emails():
     """Yarın gerçekleşecek etkinlikler için katılımcılara hatırlatma emaili gönder"""
     try:
@@ -679,7 +683,7 @@ def send_activity_reminder_emails():
 def send_verification_email(user_email: str, code: str) -> bool:
     """Email doğrulama kodu gönder (OTP stil - 6 haneli kod)"""
     try:
-        subject = f"FİKİR doğrulama kodunuz: {code}"
+        subject = f"{current_brand().name} doğrulama kodunuz: {code}"
         html_content = render_email_layout(
             title="E-posta adresinizi doğrulayın",
             preheader=f"Doğrulama kodunuz: {code} (24 saat geçerlidir)",
@@ -688,7 +692,7 @@ def send_verification_email(user_email: str, code: str) -> bool:
             body_blocks=[
                 email_paragraph("Merhaba,"),
                 email_paragraph(
-                    "FİKİR hesabınızı aktifleştirmek için aşağıdaki 6 haneli kodu doğrulama ekranına girin."
+                    f"{current_brand().name} hesabınızı aktifleştirmek için aşağıdaki 6 haneli kodu doğrulama ekranına girin."
                 ),
                 email_code_box(code, label="Doğrulama kodu", expiry_text="Bu kod 24 saat boyunca geçerlidir."),
             ],
@@ -707,16 +711,16 @@ def send_verification_link_email(user_email: str, token: str) -> bool:
         frontend_url = _get_public_base_url()
         link = f"{frontend_url}/auth/verify-email?token={token}"
 
-        subject = "FİKİR hesabınızı doğrulayın"
+        subject = f"{current_brand().name} hesabınızı doğrulayın"
         html_content = render_email_layout(
             title="E-posta adresinizi doğrulayın",
-            preheader="FİKİR hesabınızı aktifleştirmek için bağlantıya tıklayın.",
+            preheader=f"{current_brand().name} hesabınızı aktifleştirmek için bağlantıya tıklayın.",
             badge="Hesap onayı",
             badge_tone="brand",
             body_blocks=[
                 email_paragraph("Merhaba,"),
                 email_paragraph(
-                    "FİKİR Öğrenci Topluluğu hesabınızı aktifleştirmek için aşağıdaki düğmeye dokunun. "
+                    f"{current_brand().name} hesabınızı aktifleştirmek için aşağıdaki düğmeye dokunun. "
                     "Bağlantı 24 saat boyunca geçerlidir."
                 ),
             ],
@@ -739,10 +743,10 @@ def send_password_reset_email(user_email: str, token: str, frontend_url: str = N
         else:
             link = f"{get_portal_url()}/reset-password?token={token}"
 
-        subject = "FİKİR şifre sıfırlama talebi"
+        subject = f"{current_brand().name} şifre sıfırlama talebi"
         html_content = render_email_layout(
             title="Şifrenizi yenileyin",
-            preheader="FİKİR hesabınız için şifre sıfırlama bağlantısı.",
+            preheader=f"{current_brand().name} hesabınız için şifre sıfırlama bağlantısı.",
             badge="Güvenlik",
             badge_tone="neutral",
             body_blocks=[
@@ -766,7 +770,7 @@ def send_password_reset_email(user_email: str, token: str, frontend_url: str = N
 def send_password_change_verification_email(user_email: str, user_name: str, verification_code: str) -> bool:
     """Şifre değiştirme doğrulama kodu emaili gönder (critical - notification kontrolü yok)"""
     try:
-        subject = f"FİKİR şifre değiştirme kodu: {verification_code}"
+        subject = f"{current_brand().name} şifre değiştirme kodu: {verification_code}"
         html_content = render_email_layout(
             title="Şifre değiştirme doğrulaması",
             preheader=f"Şifre değiştirme kodunuz: {verification_code} (5 dakika geçerlidir)",
@@ -797,6 +801,7 @@ def send_password_change_verification_email(user_email: str, user_name: str, ver
         return False
 
 
+@uses_brand(FIKIR)
 def send_activity_postponed_email(email: str, name: str, activity_title: str, reason: str, old_date: str, old_time: str, new_date: str, new_time: str, location: str, user_id: int = None) -> bool:
     """Etkinlik ertelendiğinde email gönder"""
     try:
@@ -844,6 +849,7 @@ def send_activity_postponed_email(email: str, name: str, activity_title: str, re
         return False
 
 
+@uses_brand(FIKIR)
 def send_activity_cancelled_email(email: str, name: str, activity_title: str, activity_date: str,
                                   activity_time: str, activity_location: str, cancel_reason: str,
                                   cancelled_by_name: str, user_id: int = None) -> bool:
@@ -889,6 +895,7 @@ def send_activity_cancelled_email(email: str, name: str, activity_title: str, ac
         return False
 
 
+@uses_brand(FIKIR)
 def send_participant_removed_email(email: str, name: str, activity_title: str, reason: str, user_id: int = None) -> bool:
     """Katılımcı çıkarıldığında mazaretli email gönder"""
     try:
@@ -1040,8 +1047,8 @@ def send_new_device_login_email(
             badge=badge_text,
             badge_tone=badge_tone,
             body_blocks=blocks,
-            primary_action=("Cihazlarımı kontrol et", f"{get_portal_url()}/profile"),
-            support_email="support@fikirogrencitoplulugu.org.tr",
+            primary_action=("Cihazlarımı kontrol et", f"{get_site_url()}/profile"),
+            support_email="destek@dolunaydigital.com",
             unsubscribe_url=get_unsubscribe_url(user_id),
         )
 
@@ -1061,6 +1068,7 @@ def send_new_device_login_email(
         return False
 
 
+@uses_brand(DOLUNAY)
 def send_mass_incident_email(title: str, message: str, incident_type: str = 'info') -> dict:
     """Tüm kullanıcılara olay (incident) bildirimi gönder"""
     try:
@@ -1087,7 +1095,7 @@ def send_mass_incident_email(title: str, message: str, incident_type: str = 'inf
         }
         badge_label, badge_tone = tone_map.get((incident_type or 'info').lower(), ('Durum bildirimi', 'neutral'))
 
-        subject = f"FİKİR Durum Bildirimi: {title}"
+        subject = f"Dolunay Digital durum bildirimi: {title}"
         sent_count = 0
         for user in users:
             try:
@@ -1116,24 +1124,25 @@ def send_mass_incident_email(title: str, message: str, incident_type: str = 'inf
         return {"success": False, "error": str(e)}
 
 
+@uses_brand(DOLUNAY)
 def send_rate_limit_notification_email(user_email: str, username: str, user_id: int, new_limit_min: int, new_limit_hour: int, reason: str) -> bool:
     """Rate limit artışı bildirimi emaili gönder"""
     try:
         profile_url = f"{get_portal_url()}/profile"
 
-        subject = "FİKİR Quran API limitleriniz güncellendi"
+        subject = "Dolunay Digital API limitleriniz güncellendi"
         hour_display = f"{new_limit_hour} istek" if (new_limit_hour and new_limit_hour > 0) else "Sınırsız"
 
         html_content = render_email_layout(
             title="API limitleriniz artırıldı",
-            subtitle="FİKİR Quran API",
+            subtitle="Dolunay Digital Kur'an API",
             preheader=f"Yeni limitiniz: dakikada {new_limit_min} istek.",
             badge="Limit artışı",
             badge_tone="brand",
             body_blocks=[
                 email_paragraph(f"Merhaba {username},"),
                 email_paragraph(
-                    "FİKİR Quran API kullanımınız doğrultusunda hesabınıza tanımlı istek limitleri yükseltildi."
+                    "API kullanımınız doğrultusunda hesabınıza tanımlı istek limitleri yükseltildi."
                 ),
                 email_key_value_table(
                     [

@@ -8,6 +8,7 @@ Düzeltmeler:
 - Daha iyi error handling
 """
 from flask import Blueprint, request, jsonify, g
+from backend.services.mail_brand import current_brand
 from datetime import datetime
 from backend.extensions import db, limiter
 from backend.models.user import User, UserStats, ApiPermission
@@ -437,7 +438,7 @@ def email_export_user_data(current_user):
         else:
             avatar_html = fallback_avatar_html
 
-        subject = f"FİKİR kişisel veri raporunuz ({datetime.utcnow().strftime('%d.%m.%Y')})"
+        subject = f"{current_brand().name} kişisel veri raporunuz ({datetime.utcnow().strftime('%d.%m.%Y')})"
 
         profile_items = [
             ("Ad soyad", profile_name),
@@ -471,7 +472,7 @@ def email_export_user_data(current_user):
         html_content = render_email_layout(
             title="Kişisel veri raporunuz",
             subtitle=f"{export_date} UTC tarihinde oluşturuldu",
-            preheader="FİKİR hesabınıza ait kişisel veri dışa aktarım raporu.",
+            preheader=f"{current_brand().name} hesabınıza ait kişisel veri dışa aktarım raporu.",
             badge="Veri raporu",
             badge_tone="neutral",
             body_blocks=[
@@ -480,7 +481,7 @@ def email_export_user_data(current_user):
                 email_key_value_table(stat_items, section_title="İstatistikler"),
                 email_key_value_table(detail_items, section_title="Kayıt özetleri"),
             ],
-            footer_note="Bu e-posta FİKİR uygulaması üzerinden oluşturduğunuz veri dışa aktarım talebi üzerine gönderilmiştir.",
+            footer_note="Bu e-posta hesabınızdan oluşturduğunuz veri dışa aktarım talebi üzerine gönderilmiştir.",
         )
 
         success = send_email_via_smtp(user.email, subject, html_content, user.id, inline_images)
@@ -2288,7 +2289,7 @@ def verify_telegram_device():
                 render_email_layout,
             )
 
-            email_subject = "FİKİR: Şüpheli Telegram bağlantı girişimi engellendi"
+            email_subject = f"{current_brand().name}: Şüpheli Telegram bağlantı girişimi engellendi"
             email_content = render_email_layout(
                 title="Telegram eşleştirme girişimi engellendi",
                 preheader="Farklı cihaz uyuşmazlığı nedeniyle Telegram bağlantı girişimi engellendi.",

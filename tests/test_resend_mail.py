@@ -9,6 +9,7 @@ import requests
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from backend.services import email_service
+from backend.services.mail_brand import DOLUNAY, FIKIR, use_brand
 
 RESEND = 'https://api.resend.com/emails'
 GMAIL = 'https://script.example.test/exec'
@@ -46,7 +47,8 @@ class TestResendMail(unittest.TestCase):
         return sent, calls
 
     def test_sends_from_our_domain(self):
-        sent, calls = self.send([answer(200, {'id': '1'})], user_id=7, inline_images={'avatar': (b'x', 'image/png')})
+        with use_brand(DOLUNAY):
+            sent, calls = self.send([answer(200, {'id': '1'})], user_id=7, inline_images={'avatar': (b'x', 'image/png')})
         self.assertTrue(sent)
         self.assertEqual([url for url, _ in calls], [RESEND])
         body, headers = calls[0][1]['json'], calls[0][1]['headers']
@@ -57,6 +59,11 @@ class TestResendMail(unittest.TestCase):
         self.assertIn('/api/unsubscribe?token=', body['headers']['List-Unsubscribe'])
         self.assertEqual(body['attachments'][0]['content_id'], 'avatar')
         self.assertEqual(body['attachments'][0]['content'], 'eA==')
+
+    def test_community_mail_has_its_own_sender_name(self):
+        with use_brand(FIKIR):
+            _, calls = self.send([answer(200, {'id': '1'})])
+        self.assertEqual(calls[0][1]['json']['from'], 'FİKİR Topluluğu <destek@dolunaydigital.com>')
 
     def test_rejected_mail_goes_through_gmail(self):
         for status in (401, 403, 422, 429):

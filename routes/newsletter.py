@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from flask import Blueprint, jsonify, request
+from backend.services.mail_brand import FIKIR, uses_brand
 from backend.models.newsletter import Newsletter, NewsletterSubscriber
 from backend.extensions import db
 from backend.services.email_service import log_mail # Helper for logging
@@ -49,6 +50,7 @@ def subscribe():
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
+@uses_brand(FIKIR)
 def send_newsletter_welcome(email):
     """Bülten aboneliği için hoş geldin emaili gönder"""
     try:
@@ -122,6 +124,7 @@ def generate_newsletter_token(email):
     }
     return jwt.encode(payload, Config.SECRET_KEY, algorithm="HS256")
 
+@uses_brand(FIKIR)
 def notify_all_subscribers(newsletter):
     """Tüm aktif abonelere yeni bülteni gönder"""
     from backend.services.email_service import send_email_via_smtp

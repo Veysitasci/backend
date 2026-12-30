@@ -80,6 +80,7 @@ def send_2fa_email(email: str, name: str, code: str) -> bool:
         email_paragraph,
         render_email_layout,
     )
+    from backend.services.mail_brand import current_brand
 
     logger.info(f'[2FA] Email gönderiliyor - {email}')
 
@@ -99,13 +100,13 @@ def send_2fa_email(email: str, name: str, code: str) -> bool:
             ),
         ],
         footer_note='Giriş yapmaya çalışmadıysanız bu e-postayı görmezden gelebilirsiniz.',
-        support_email='destek@fikirogrencitoplulugu.org.tr',
+        support_email='destek@dolunaydigital.com',
     )
 
     try:
         result = send_email_via_smtp(
             email,
-            f'FİKİR giriş doğrulama kodunuz: {code}',
+            f'{current_brand().name} giriş doğrulama kodunuz: {code}',
             html
         )
         

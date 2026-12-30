@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-email_templates.py - FİKİR e-postalarının ortak Bauhaus tasarımı.
+email_templates.py - E-postaların ortak Bauhaus tasarımı.
 
 Her e-posta siyah, beyaz ve tek bir vurgu rengi kullanır. Vurgu, anlam taşıyan bir
 şekille birlikte gelir (DESIGN.md):
@@ -18,6 +18,8 @@ import re
 from datetime import datetime
 from html import escape as _html_escape
 from typing import Iterable, Optional, Sequence, Tuple
+
+from backend.services.mail_brand import current_brand
 
 
 # ── Renkler ────────────────────────────────────────────────────────────────────
@@ -435,7 +437,6 @@ def render_email_layout(
     unsubscribe_url: Optional[str] = None,
     unsubscribe_label: str = "Bildirimlerden çık",
     support_email: Optional[str] = None,
-    brand_subtitle: str = "Fırat İlim İrfan ve Kültür Topluluğu",
 ) -> str:
     """
     Eksiksiz bir e-posta belgesi üretir.
@@ -453,6 +454,7 @@ def render_email_layout(
         unsubscribe_url, unsubscribe_label: Alt bilgideki çıkış bağlantısı.
         support_email: Verilirse alt bilgide iletişim satırı görünür (bkz. _contact_line).
     """
+    brand = current_brand()
     accent, shape, shape_color = TONES.get(badge_tone, TONES["neutral"])
     preview = esc(preheader or subtitle or title)
 
@@ -476,8 +478,8 @@ def render_email_layout(
         )
 
     footer_lines = [
-        '<strong>Dolunay Digital</strong>',
-        f'{esc(brand_subtitle)}, {datetime.now().year}',
+        f'<strong>{esc(brand.name)}</strong>',
+        f'{esc(brand.tagline)}, {datetime.now().year}',
     ]
     contact = _contact_line(support_email)
     if contact:
@@ -516,7 +518,7 @@ def render_email_layout(
               <table {_TABLE} width="100%">
                 <tr>
                   <td class="head" height="88" valign="middle" bgcolor="{COLOR_INK}" style="height:88px;background-color:{COLOR_INK};padding:0 16px 0 36px;">
-                    <div class="head-text" style="font-family:{FONT_HEAD};font-size:24px;font-weight:700;line-height:1.2;color:{COLOR_PAPER};">FİKİR</div>
+                    <div class="head-text" style="font-family:{FONT_HEAD};font-size:24px;font-weight:700;line-height:1.2;color:{COLOR_PAPER};">{esc(brand.name)}</div>
                     {badge_html}
                   </td>
                   <td data-plain-ignore="true" aria-hidden="true" width="88" height="88" align="center" valign="middle" bgcolor="{accent}" style="width:88px;height:88px;background-color:{accent};">{_shape(shape, shape_color)}</td>

@@ -129,11 +129,13 @@ def trigger_new_device_login_email_async(app, user, new_session, detected_device
     """
     import threading
     from backend.services.email_service import send_new_device_login_email
+    from backend.services.mail_brand import current_brand, use_brand
     from backend.services.geolocation_service import format_location_display
     from backend.models.user import UserSession
     from backend.extensions import db
 
     app_ctx = app._get_current_object()
+    brand = current_brand()  # arka planda istek yok; marka burada alınır
     
     # Extract primitive values from models to avoid detached instance issues in background thread
     user_email = user.email
@@ -147,7 +149,7 @@ def trigger_new_device_login_email_async(app, user, new_session, detected_device
     logger.info(f"📧 [EMAIL BACKGROUND] Preparing background email task for User ID: {user_id_val}, Email: {user_email}, Device: {detailed_device_name}")
 
     def send_device_notification():
-        with app_ctx.app_context():
+        with app_ctx.app_context(), use_brand(brand):
             try:
                 logger.info(f"📧 [EMAIL BACKGROUND] Background thread started for User ID: {user_id_val}")
                 

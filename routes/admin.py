@@ -689,12 +689,13 @@ def test_email(current_user):
         
         # Test email gönder
         from backend.services.email_templates import email_key_value_table, email_paragraph, render_email_layout
+        from backend.services.mail_brand import current_brand
 
         sent_at = datetime.utcnow().strftime('%d.%m.%Y %H:%M:%S UTC')
-        subject = "FİKİR e-posta yapılandırma testi"
+        subject = f"{current_brand().name} e-posta yapılandırma testi"
         html_content = render_email_layout(
             title="E-posta bağlantısı çalışıyor",
-            preheader="FİKİR e-posta gönderim yapılandırması başarıyla doğrulandı.",
+            preheader="E-posta gönderim yapılandırması başarıyla doğrulandı.",
             badge="Test",
             badge_tone="brand",
             body_blocks=[

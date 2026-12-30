@@ -9,10 +9,12 @@ import logging
 from datetime import datetime, timedelta
 from threading import Thread
 from flask import current_app
+from backend.services.mail_brand import FIKIR, uses_brand
 
 logger = logging.getLogger(__name__)
 
 
+@uses_brand(FIKIR)
 def send_event_reminder_emails(event, hours_before: int):
     """
     Etkinlik katılımcılarına hatırlatma e-postası gönder.

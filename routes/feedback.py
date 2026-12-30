@@ -353,26 +353,32 @@ def respond_to_message(current_user, message_id):
             try:
                 from backend.services.email_service import get_unsubscribe_url
                 from backend.services.email_templates import email_paragraph, email_quote_box, render_email_layout
+                from backend.services.mail_brand import brand_for_client, use_brand
 
-                email_subject = "FİKİR: Geri bildiriminize yanıt verildi"
-                email_content = render_email_layout(
-                    title="Geri bildiriminize yanıt verildi",
-                    preheader="Yönetim ekibimiz gönderdiğiniz mesaja yanıt verdi.",
-                    badge="Destek",
-                    badge_tone="brand",
-                    body_blocks=[
-                        email_paragraph(f"Merhaba {message.name},"),
-                        email_paragraph("Gönderdiğiniz mesaj incelendi ve yönetim ekibimiz tarafından yanıtlandı."),
-                        email_quote_box(response, label="Yönetici yanıtı"),
-                    ],
-                    footer_note="Başka bir sorunuz olursa uygulama üzerinden bizimle tekrar iletişime geçebilirsiniz.",
-                    support_email="destek@dolunaydigital.com",
-                    unsubscribe_url=get_unsubscribe_url(message.user_id) if message.user_id else None,
-                )
+                # Yanıtı yönetici yazar; marka, mesajın geldiği üründür
+                brand = brand_for_client(message.source)
+
+                email_subject = f"{brand.name}: Geri bildiriminize yanıt verildi"
+                with use_brand(brand):
+                    email_content = render_email_layout(
+                        title="Geri bildiriminize yanıt verildi",
+                        preheader="Yönetim ekibimiz gönderdiğiniz mesaja yanıt verdi.",
+                        badge="Destek",
+                        badge_tone="brand",
+                        body_blocks=[
+                            email_paragraph(f"Merhaba {message.name},"),
+                            email_paragraph("Gönderdiğiniz mesaj incelendi ve yönetim ekibimiz tarafından yanıtlandı."),
+                            email_quote_box(response, label="Yönetici yanıtı"),
+                        ],
+                        footer_note="Başka bir sorunuz olursa uygulama üzerinden bizimle tekrar iletişime geçebilirsiniz.",
+                        support_email="destek@dolunaydigital.com",
+                        unsubscribe_url=get_unsubscribe_url(message.user_id) if message.user_id else None,
+                    )
                 
                 if message.user_id:
                     # Kayıtlı kullanıcı ise bildirim tercihlerine göre gönder
-                    send_notification_email(message.user_id, email_subject, email_content)
+                    with use_brand(brand):
+                        send_notification_email(message.user_id, email_subject, email_content)
                     
                     # Push Notification gönderimi (Sadece kayıtlı kullanıcılara)
                     push_title = "Geri Bildirim Yanıtı"
@@ -381,7 +387,8 @@ def respond_to_message(current_user, message_id):
                     logger.info(f"Notifications sent to registered user {message.user_id}")
                 elif message.email:
                     # Misafir kullanıcı ise direkt email adresine gönder
-                    send_email_via_smtp(message.email, email_subject, email_content)
+                    with use_brand(brand):
+                        send_email_via_smtp(message.email, email_subject, email_content)
                     logger.info(f"Notification email sent to guest: {message.email}")
             except Exception as e:
                 logger.error(f"Notification sending error: {e}")

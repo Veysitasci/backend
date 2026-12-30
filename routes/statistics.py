@@ -4,6 +4,7 @@ Statistics Routes - Kullanıcı istatistikleri ve aktivite takibi
 Optimizasyon: Tek seferde tüm verileri getir, cache-friendly yapı
 """
 from flask import Blueprint, request, jsonify, send_file
+from backend.services.mail_brand import FIKIR, uses_brand
 import io
 import logging
 from backend.extensions import db
@@ -1494,6 +1495,7 @@ def download_spiritual_report_route(current_user):
 
 @statistics_bp.route('/user/statistics/spiritual-report/email', methods=['POST'])
 @token_required
+@uses_brand(FIKIR)
 def email_spiritual_report_route(current_user):
     """Son manevi analizi e-posta olarak gönder"""
     try:
