@@ -1075,7 +1075,7 @@ def verify():
         
         # GET isteği - E-posta linki ile doğrulama (Redirection)
         token = request.args.get("token")
-        frontend_url = current_app.config.get('FRONTEND_URL', 'https://fikirogrencitoplulugu.org.tr')
+        frontend_url = current_app.config['PORTAL_URL']
         
         if not token:
             return redirect(f"{frontend_url}/login?verified=false&error=token_missing")
@@ -1128,7 +1128,7 @@ def verify():
     except Exception as e:
         db.session.rollback()
         logger.error(f"❌ [VERIFY ERROR] {str(e)}")
-        frontend_url = current_app.config.get('FRONTEND_URL', 'https://fikirogrencitoplulugu.org.tr')
+        frontend_url = current_app.config['PORTAL_URL']
         return redirect(f"{frontend_url}/login?verified=false&error=system_error")
 
 
@@ -1281,14 +1281,13 @@ def forgot_password():
         app_client = request.headers.get('X-App-Client', '')
         origin = request.headers.get('Origin', '')
         if app_client == 'FIKIR-Quran-API':
-            base_url = current_app.config.get('BASE_URL', 'https://backend-ayqe.onrender.com').rstrip('/')
-            reset_frontend_url = f"{base_url}/reset-password"
+            reset_frontend_url = f"{current_app.config['PORTAL_URL']}/reset-password"
         elif _is_local_origin(origin):
             reset_frontend_url = f"{origin}/auth/reset-password"
         elif os.environ.get("STUDENT_SITE_URL"):
             reset_frontend_url = f"{os.environ['STUDENT_SITE_URL'].strip().rstrip('/')}/auth/reset-password"
         else:
-            # Öğrenci sitesi yayında değilken bağlantı portalın çalışan sıfırlama sayfasına gider
+            # Öğrenci sitesi yayında değilken bağlantı sitedeki sıfırlama sayfasına gider
             reset_frontend_url = None
         
         if send_password_reset_email(user.email, reset_token, frontend_url=reset_frontend_url):

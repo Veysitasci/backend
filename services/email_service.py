@@ -218,7 +218,7 @@ def send_email_via_smtp(to_email: str, subject: str, html_content: str, user_id:
 
     # ── Render Free / $0 HTTPS Mail Bridge (Google Apps Script) ──
     if (os.environ.get("GAS_MAIL_WEBHOOK_URL") or "").strip():
-        sender_name = (os.environ.get("MAIL_SENDER_NAME") or "FİKİR Öğrenci Topluluğu").strip()
+        sender_name = (os.environ.get("MAIL_SENDER_NAME") or "Dolunay Digital").strip()
         reply_to = (os.environ.get("MAIL_REPLY_TO") or "").strip() or None
         plain_text = _html_to_plain_text(html_content)
         return _send_email_via_gas(
@@ -244,7 +244,7 @@ def send_email_via_smtp(to_email: str, subject: str, html_content: str, user_id:
         if mail_sender:
             mail_sender = mail_sender.strip().strip('"').strip("'")
         mail_domain = os.environ.get("MAIL_DOMAIN", "fikirogrencitoplulugu.org.tr").strip()
-        sender_name = "FİKİR Öğrenci Topluluğu"
+        sender_name = "Dolunay Digital"
 
         log_mail('INFO', 'SMTP Ayarları', {
             'MAIL_SERVER': mail_server,
@@ -395,10 +395,14 @@ def generate_unsubscribe_token(user_id: int) -> str:
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
 
+def get_portal_url() -> str:
+    """Kullanıcının gördüğü site. E-postalardaki sayfa bağlantıları buraya gider."""
+    return (os.environ.get("PORTAL_URL") or "https://api.dolunaydigital.com").strip().rstrip("/")
+
 def _get_public_base_url() -> str:
     """
-    Portalın adresi. Portal bu sunucudan yayınlandığı için Render'ın verdiği adres her zaman
-    çalışır; alan adı kapalıyken e-postalardaki bağlantıların ölmemesi için önce o kullanılır.
+    Bu sunucunun adresi. Yalnızca doğrudan API'ye giden bağlantılarda (abonelikten çıkma gibi)
+    kullanılır; kullanıcının açacağı sayfalar için get_portal_url() kullanın.
     """
     return (
         os.environ.get("RENDER_EXTERNAL_URL")
@@ -460,7 +464,7 @@ def send_welcome_email(user_email: str, user_name: str, user_id: int) -> bool:
                     ("Profilinizi tamamlayın", "İlgi alanlarınızı belirleyerek size uygun duyuruları alın."),
                 ]),
             ],
-            primary_action=("Hesabımı aç", f"{_get_public_base_url()}/profile"),
+            primary_action=("Hesabımı aç", f"{get_portal_url()}/profile"),
             support_email="info@fikirogrencitoplulugu.org.tr",
             unsubscribe_url=get_unsubscribe_url(user_id),
         )
@@ -611,7 +615,7 @@ def send_verification_email(user_email: str, code: str) -> bool:
                 email_code_box(code, label="Doğrulama kodu", expiry_text="Bu kod 24 saat boyunca geçerlidir."),
             ],
             footer_note="Bu kodu kimseyle paylaşmayın. Kayıt işlemini siz yapmadıysanız bu e-postayı görmezden gelebilirsiniz.",
-            support_email="destek@fikirogrencitoplulugu.org.tr",
+            support_email="destek@dolunaydigital.com",
         )
         return send_email_via_smtp(user_email, subject, html_content)
     except Exception as e:
@@ -641,7 +645,7 @@ def send_verification_link_email(user_email: str, token: str) -> bool:
             primary_action=("Hesabımı doğrula", link),
             fallback_url=link,
             footer_note="Bu kaydı siz yapmadıysanız bu e-postayı güvenle görmezden gelebilirsiniz.",
-            support_email="destek@fikirogrencitoplulugu.org.tr",
+            support_email="destek@dolunaydigital.com",
         )
         return send_email_via_smtp(user_email, subject, html_content)
     except Exception as e:
@@ -655,8 +659,7 @@ def send_password_reset_email(user_email: str, token: str, frontend_url: str = N
         if frontend_url:
             link = f"{frontend_url}?token={token}"
         else:
-            base_url = _get_public_base_url()
-            link = f"{base_url}/reset-password?token={token}"
+            link = f"{get_portal_url()}/reset-password?token={token}"
 
         subject = "FİKİR şifre sıfırlama talebi"
         html_content = render_email_layout(
@@ -674,7 +677,7 @@ def send_password_reset_email(user_email: str, token: str, frontend_url: str = N
             primary_action=("Yeni şifre belirle", link),
             fallback_url=link,
             footer_note="Bu talebi siz oluşturmadıysanız bu e-postayı görmezden gelebilirsiniz; şifreniz değişmeyecektir.",
-            support_email="destek@fikirogrencitoplulugu.org.tr",
+            support_email="destek@dolunaydigital.com",
         )
         return send_email_via_smtp(user_email, subject, html_content)
     except Exception as e:
@@ -708,7 +711,7 @@ def send_password_change_verification_email(user_email: str, user_name: str, ver
                 ),
             ],
             footer_note="Bu talebi siz yapmadıysanız bu e-postayı görmezden gelebilirsiniz.",
-            support_email="destek@fikirogrencitoplulugu.org.tr",
+            support_email="destek@dolunaydigital.com",
         )
         return send_email_via_smtp(user_email, subject, html_content)
     except Exception as e:
@@ -959,7 +962,7 @@ def send_new_device_login_email(
             badge=badge_text,
             badge_tone=badge_tone,
             body_blocks=blocks,
-            primary_action=("Cihazlarımı kontrol et", f"{_get_public_base_url()}/profile"),
+            primary_action=("Cihazlarımı kontrol et", f"{get_portal_url()}/profile"),
             support_email="support@fikirogrencitoplulugu.org.tr",
             unsubscribe_url=get_unsubscribe_url(user_id),
         )
@@ -1020,8 +1023,8 @@ def send_mass_incident_email(title: str, message: str, incident_type: str = 'inf
                         email_paragraph(greeting),
                         email_callout(message, tone=badge_tone),
                     ],
-                    primary_action=("Durum sayfasını aç", f"{_get_public_base_url()}/status"),
-                    support_email="destek@fikirogrencitoplulugu.org.tr",
+                    primary_action=("Durum sayfasını aç", f"{get_portal_url()}/status"),
+                    support_email="destek@dolunaydigital.com",
                     unsubscribe_url=get_unsubscribe_url(user.id),
                 )
                 if send_email_via_smtp(user.email, subject, html_content, user.id):
@@ -1038,8 +1041,7 @@ def send_mass_incident_email(title: str, message: str, incident_type: str = 'inf
 def send_rate_limit_notification_email(user_email: str, username: str, user_id: int, new_limit_min: int, new_limit_hour: int, reason: str) -> bool:
     """Rate limit artışı bildirimi emaili gönder"""
     try:
-        base_url = _get_public_base_url()
-        profile_url = f"{base_url}/profile"
+        profile_url = f"{get_portal_url()}/profile"
 
         subject = "FİKİR Quran API limitleriniz güncellendi"
         hour_display = f"{new_limit_hour} istek" if (new_limit_hour and new_limit_hour > 0) else "Sınırsız"

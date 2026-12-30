@@ -2315,7 +2315,7 @@ def verify_telegram_device():
                         tone="warning",
                     ),
                 ],
-                support_email="destek@fikirogrencitoplulugu.org.tr",
+                support_email="destek@dolunaydigital.com",
             )
             if user.email:
                 send_email_via_smtp(user.email, email_subject, email_content, user_id=user.id)

@@ -287,7 +287,7 @@ class EmailTemplateTest(unittest.TestCase):
         self.assertTrue(auth._is_local_origin('http://localhost:3000'))
         for origin in ('https://localhost.kotu.test', 'https://kotu.test/?localhost', '', 'https://127.0.0.1.kotu.test'):
             self.assertFalse(auth._is_local_origin(origin), origin)
-        self.assertIn('https://backend-ayqe.onrender.com/reset-password?token=', self.mails['sifre-sifirlama'][1])
+        self.assertIn('https://api.dolunaydigital.com/reset-password?token=', self.mails['sifre-sifirlama'][1])
 
 
 if __name__ == '__main__':

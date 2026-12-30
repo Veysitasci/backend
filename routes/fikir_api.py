@@ -107,7 +107,7 @@ def get_api_index():
         "api_name": "FİKİR Gelişmiş İslami API Engine",
         "version": "2.2.0",
         "description": "Fikir Öğrenci Topluluğu tarafından sağlanan yüksek performanslı İslami içerik API ağı.",
-        "documentation": "https://api.fikirogrencitoplulugu.org.tr/doc",
+        "documentation": "https://api.dolunaydigital.com/doc",
         "endpoints": endpoints
     })
 
@@ -152,8 +152,8 @@ def get_api_help(user):
             }
         ],
         "contact_and_support": {
-            "email": "iletisim@fikirogrencitoplulugu.org.tr",
-            "website": "https://api.fikirogrencitoplulugu.org.tr"
+            "email": "destek@dolunaydigital.com",
+            "website": "https://api.dolunaydigital.com"
         }
     })
 

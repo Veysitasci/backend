@@ -11,7 +11,7 @@ import re
 import sys
 import logging
 from datetime import datetime
-from flask import Flask, jsonify, send_from_directory, request, g, abort, Response
+from flask import Flask, jsonify, send_from_directory, request, g, abort, redirect, Response
 from flask_cors import CORS
 from flask_compress import Compress
 from dotenv import load_dotenv
@@ -637,9 +637,9 @@ def create_app():
         
         def get_forbidden_response(path, detail=""):
             if path.startswith('/api/fikir/'):
-                message = 'Bu API uç noktasına quran.fikirogrencitoplulugu.org.tr adresinden veya geçerli API anahtarıyla bağlanın.'
+                message = 'Bu API uç noktasına api.dolunaydigital.com adresinden veya geçerli API anahtarıyla bağlanın.'
             else:
-                message = 'Bu API dış erişime kapatılmıştır. Sadece FİKİR Kuran Web sitesi üzerinden erişebilirsiniz.'
+                message = 'Bu API dış erişime kapatılmıştır. Yalnızca api.dolunaydigital.com veya mobil uygulama üzerinden erişebilirsiniz.'
             
             if detail:
                 message = f"{message} ({detail})"
@@ -998,9 +998,19 @@ def create_app():
         if os.path.exists(PORTAL_DIST_DIR):
             logger.info(f"📁 PORTAL contents: {os.listdir(PORTAL_DIST_DIR)[:10]}...")
         
+        def redirect_to_portal(path=''):
+            """Site Cloudflare'de yayınlanır; bu sunucu sayfa sunmaz, aynı sayfaya yönlendirir"""
+            from urllib.parse import quote
+            target = f"{app.config['PORTAL_URL']}/{quote(path.lstrip('/'))}"
+            query = request.query_string.decode('ascii', 'ignore')
+            response = redirect(f'{target}?{query}' if query else target, code=302)
+            # Adreste şifre sıfırlama anahtarı olabilir: yönlendirme önbelleğe alınmasın
+            response.headers['Cache-Control'] = 'no-store'
+            return response
+
         @app.route('/', methods=['GET'])
         def serve_portal_root():
-            """Root dizinde yerel ortamda veya portal yoksa sunucu durum dashboard'unu sun"""
+            """Kök adres siteye yönlendirir"""
             host = request.host.split(':')[0].strip().lower()
 
             # app.fikirogrencitoplulugu.org.tr domaini için mobil uygulama tanıtım ve Play Store vitrini
@@ -1014,21 +1024,7 @@ def create_app():
                 except Exception as e:
                     logger.error(f"Error serving app showcase root: {e}")
 
-            portal_index = os.path.join(PORTAL_DIST_DIR, 'index.html')
-            is_local = any(h in host for h in ['localhost', '127.0.0.1', '10.', '192.168.', '0.0.0.0'])
-
-            # Yerel geliştirme ve portal index yoksa sunucu paneli sunulur
-            if (is_local or not os.path.exists(portal_index)) and not (host.startswith('api.') or host.startswith('quran.')):
-                from backend.services.server_dashboard import render_server_dashboard
-                return render_server_dashboard(app)
-
-            from backend.middleware.prerender import is_bot_request, get_bot_lang, render_bot_page
-            if is_bot_request():
-                lang = get_bot_lang()
-                logger.info(f"🤖 [BOT DETECTED] Serving prerendered root page in '{lang}'")
-                return render_bot_page('/', lang)
-
-            return send_from_directory(PORTAL_DIST_DIR, 'index.html')
+            return redirect_to_portal()
 
         @app.route('/api/server-logs', methods=['GET'])
         def get_server_logs():
@@ -1039,9 +1035,8 @@ def create_app():
         @app.route('/dashboard', methods=['GET'])
         @app.route('/server-dashboard', methods=['GET'])
         def serve_server_status_dashboard():
-            """Geliştirici ve API durum paneli"""
-            from backend.services.server_dashboard import render_server_dashboard
-            return render_server_dashboard(app)
+            """Eski sunucu paneli adresi; durum bilgisi artık sitede"""
+            return redirect_to_portal('status')
 
         # Register blueprints
         app.register_blueprint(auth_bp)       # /api/register, /api/login, etc.
@@ -1295,38 +1290,14 @@ def create_app():
                         from routes.app_showcase import render_showcase_home
                     return render_showcase_home()
                 
-            file_path = os.path.join(PORTAL_DIST_DIR, path)
-            exists = os.path.exists(file_path)
-            is_file = os.path.isfile(file_path) if exists else False
-            logger.info(f"🔍 SERVE: path={path}, full_path={file_path}, exists={exists}, is_file={is_file}")
-            
-            if exists and is_file:
-                logger.info(f"✅ SERVING: {file_path}")
-                return send_from_directory(PORTAL_DIST_DIR, path)
-            
-            # Dosya yoksa ve API değilse, botlar için prerender et, normal kullanıcılar için SPA desteği için index.html dön
-            from backend.middleware.prerender import is_bot_request, get_bot_lang, render_bot_page
-            if is_bot_request():
-                lang = get_bot_lang()
-                logger.info(f"🤖 [BOT DETECTED] Serving prerendered page for path '{path}' in '{lang}'")
-                return render_bot_page(path, lang)
-
-            portal_index = os.path.join(PORTAL_DIST_DIR, 'index.html')
-            if os.path.exists(portal_index):
-                logger.info(f"🔄 FALLBACK to index.html (path: {path})")
-                return send_from_directory(PORTAL_DIST_DIR, 'index.html')
-            abort(404)
+            # Geri kalan her sayfa artık sitede; eski bağlantılar (token dahil) aynı sayfada açılır
+            return redirect_to_portal(path)
 
         # Eski /fikir/ rotası (opsiyonel, uyumluluk için kalabilir)
         @app.route('/fikir/')
         @app.route('/fikir/<path:path>')
         def serve_fikir_portal(path=None):
-            portal_index = os.path.join(PORTAL_DIST_DIR, 'index.html')
-            if path and os.path.exists(os.path.join(PORTAL_DIST_DIR, path)):
-                return send_from_directory(PORTAL_DIST_DIR, path)
-            if os.path.exists(portal_index):
-                return send_from_directory(PORTAL_DIST_DIR, 'index.html')
-            abort(404)
+            return redirect_to_portal(path or '')
         
     except Exception as e:
         logger.error(f"❌ Blueprint registration failed: {e}")
@@ -1336,35 +1307,27 @@ def create_app():
     
     @app.route('/api', methods=['GET'])
     def api_root():
-        """API root endpoint"""
-        return jsonify({
-            'status': 'success',
-            'message': 'FİKİR Backend API',
-            'version': '2.0.0',
-            'timestamp': datetime.utcnow().isoformat(),
-            'endpoints': {
-                'public_routes': {
-                    'description': 'Token GEREKTİRMEYEN (Herkese Açık) API Servisleri',
-                    'routes': {
-                        'fikir_api': '/api/fikir (Tüm İslami API içerikleri)',
-                        'fikir_help': '/api/fikir/help (Yardım Merkezi)',
-                        'dashboard': '/api/dashboard/content',
-                        'health': '/api/health',
-                        'auth': '/api/auth/register, /api/auth/login, /api/auth/verify'
-                    }
-                },
-                'protected_routes': {
-                    'description': 'Token GEREKTİREN API Servisleri (X-Fikir-Token Header Gerekli)',
-                    'routes': {
-                        'users': '/api/user/me, /api/user/update, /api/user/change-password, /api/user/export-data',
-                        'activities': '/api/activities, /api/events',
-                        'hatim': '/api/hatims, /api/hatim',
-                        'qada': '/api/user/qada/config',
-                        'admin': '/api/admin/*'
-                    }
-                }
-            }
-        }), 200
+        """Açık, anahtar isteyen ve oturum isteyen API adreslerinin listesi"""
+        try:
+            from backend.services.api_catalog import catalog, render_html
+        except ImportError:
+            from services.api_catalog import catalog, render_html
+
+        portal_url = app.config['PORTAL_URL']
+        if request.accept_mimetypes.best_match(['application/json', 'text/html']) == 'text/html':
+            response = Response(render_html(portal_url), mimetype='text/html')
+        else:
+            response = jsonify({
+                'status': 'success',
+                'message': 'Dolunay Digital API',
+                'version': '2.0.0',
+                'timestamp': datetime.utcnow().isoformat(),
+                'website': portal_url,
+                'documentation': f'{portal_url}/doc',
+                'endpoints': catalog()
+            })
+        response.headers['Vary'] = 'Accept'
+        return response
     
     @app.route('/favicon.ico', methods=['GET'])
     def favicon():

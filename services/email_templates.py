@@ -476,7 +476,7 @@ def render_email_layout(
         )
 
     footer_lines = [
-        '<strong>FİKİR Öğrenci Topluluğu</strong>',
+        '<strong>Dolunay Digital</strong>',
         f'{esc(brand_subtitle)}, {datetime.now().year}',
     ]
     contact = _contact_line(support_email)

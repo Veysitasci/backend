@@ -135,6 +135,9 @@ class Config:
     # Backend API URL (Render Free domaini yoksa RENDER_EXTERNAL_URL otomatik kullanılır)
     BASE_URL = os.getenv('BASE_URL') or os.getenv('RENDER_EXTERNAL_URL') or 'https://fikir-backend.onrender.com'
     # Frontend/Web URL (email linkleri için)
+    # Kullanıcının gördüğü site (Cloudflare). E-posta bağlantıları ve eski sayfa adresleri buraya gider.
+    PORTAL_URL = (os.getenv('PORTAL_URL') or 'https://api.dolunaydigital.com').strip().rstrip('/')
+
     FRONTEND_URL = os.getenv('FRONTEND_URL') or os.getenv('RENDER_EXTERNAL_URL') or 'https://fikirogrencitoplulugu.org.tr'
     
     # ==================== CORS ====================

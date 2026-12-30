@@ -366,7 +366,7 @@ def respond_to_message(current_user, message_id):
                         email_quote_box(response, label="Yönetici yanıtı"),
                     ],
                     footer_note="Başka bir sorunuz olursa uygulama üzerinden bizimle tekrar iletişime geçebilirsiniz.",
-                    support_email="destek@fikirogrencitoplulugu.org.tr",
+                    support_email="destek@dolunaydigital.com",
                     unsubscribe_url=get_unsubscribe_url(message.user_id) if message.user_id else None,
                 )
                 
