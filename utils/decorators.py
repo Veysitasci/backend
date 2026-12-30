@@ -64,6 +64,9 @@ def check_mobile_auth():
     
     app_token = request.headers.get('X-App-Token')
     if not app_token:
+        # API anahtarıyla telefondan bağlanan geliştiriciler ve Dolunay Digital uygulaması
+        if request.headers.get('X-Fikir-Token'):
+            return check_api_key_auth()
         return False, None, 'X-App-Token header gerekli'
     
     validation_result = validate_app_token(app_token)

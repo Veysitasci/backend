@@ -553,6 +553,11 @@ def create_app():
         # E-postadaki bağlantılar; tarayıcıdan açılır, içlerindeki imzalı kod doğrulanır
         '/api/unsubscribe',
         '/api/newsletter/unsubscribe',
+        # Dolunay Digital mobil uygulaması: tek kullanımlık kod ya da oturum kodu doğrulanır
+        '/api/auth/app/token',
+        '/api/auth/app/config',
+        '/api/auth/app/key',
+        '/api/auth/app/logout',
         # FİKİR Mobil Uygulama & Google Play Politika Sayfaları (Sadece Statik HTML / Bilgilendirme)
         '/app',
         '/privacy',
@@ -1100,6 +1105,8 @@ def create_app():
             from backend.routes.forum import forum_bp
             from backend.routes.library import library_bp
         
+        from backend.routes.app_login import app_login_bp
+        app.register_blueprint(app_login_bp)  # /api/auth/app/* (Dolunay Digital mobil uygulaması)
         app.register_blueprint(captcha_bp)
         app.register_blueprint(security_bp)
         app.register_blueprint(unsubscribe_bp)
