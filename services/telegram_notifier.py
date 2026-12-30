@@ -88,18 +88,18 @@ def send_daily_verse_broadcast(verse_dict=None) -> int:
         f"{arabic}\n\n"
         f"• *Türkçe Meali:*\n"
         f"{translation}\n\n"
-        f"*FİKİR Kuran Asistanı*"
+        f"*Dolunay Kur'an Asistanı*"
     )
 
     keyboard = {
         "inline_keyboard": [
             [
-                {"text": "📖 Portaldan Oku (Modal)", "web_app": {"url": f"{PORTAL_URL}"}},
-                {"text": "✨ Yeni Ayet İste", "callback_data": "cmd_gunun_ayeti"}
+                {"text": "Sitede oku", "web_app": {"url": f"{PORTAL_URL}/?sure={surah_no}&ayet={ayah_no}"}},
+                {"text": "Başka ayet", "callback_data": "cmd_baska_ayet"}
             ],
             [
-                {"text": "⚙️ Bildirim Ayarları", "callback_data": "cmd_bildirimler"},
-                {"text": "🏠 Ana Menü", "callback_data": "cmd_start"}
+                {"text": "Bildirimler", "callback_data": "cmd_bildirimler"},
+                {"text": "Ana menü", "callback_data": "cmd_start"}
             ]
         ]
     }
@@ -139,17 +139,17 @@ def send_prayer_reminder_broadcast(city: str, prayer_name: str, prayer_time: str
         f"• *Ezan Saati:* `{safe_time}`\n\n"
         f"*Hatırlatma Notu:*\n"
         f"Vaktin bereketinden istifade etmek için namaz hazırlığınızı tamamlayabilirsiniz.\n\n"
-        f"*FİKİR Kuran Asistanı*"
+        f"*Dolunay Kur'an Asistanı*"
     )
 
     keyboard = {
         "inline_keyboard": [
             [
-                {"text": "🕌 Tüm Vakitleri Gör", "callback_data": "cmd_namaz_vakitleri"}
+                {"text": "Namaz vakitleri", "callback_data": "cmd_namaz_vakitleri"}
             ],
             [
-                {"text": "⚙️ Hatırlatıcı Ayarları", "callback_data": "cmd_bildirimler"},
-                {"text": "🏠 Ana Menü", "callback_data": "cmd_start"}
+                {"text": "Bildirimler", "callback_data": "cmd_bildirimler"},
+                {"text": "Ana menü", "callback_data": "cmd_start"}
             ]
         ]
     }
@@ -213,11 +213,11 @@ def send_login_security_alert(user, ip_address: str, user_agent: str, location: 
     keyboard = {
         "inline_keyboard": [
             [
-                {"text": "👤 Güvenlik Profili (Modal)", "web_app": {"url": f"{PORTAL_URL}/profile"}}
+                {"text": "Hesabımı aç", "web_app": {"url": f"{PORTAL_URL}/profile"}}
             ],
             [
-                {"text": "🚪 Hesabı Ayır (Bağlantıyı Kes)", "callback_data": "cmd_unlink_confirm"},
-                {"text": "🏠 Ana Menü", "callback_data": "cmd_start"}
+                {"text": "Hesabı ayır", "callback_data": "cmd_unlink_confirm"},
+                {"text": "Ana menü", "callback_data": "cmd_start"}
             ]
         ]
     }
@@ -233,7 +233,7 @@ def send_test_notification(telegram_id: str) -> bool:
     message_text = (
         f"*BİLDİRİM VE GÜVENLİK TESTİ*\n\n"
         f"*Bağlantı ve Bildirim Kanalınız Aktiftir*\n\n"
-        f"FİKİR Kuran API bildirim ve güvenlik servisi Telegram asistanınız ile eksiksiz ve güvenli şekilde haberleşmektedir.\n\n"
+        f"Dolunay Kur'an bildirim ve güvenlik servisi Telegram asistanınız ile eksiksiz ve güvenli şekilde haberleşmektedir.\n\n"
         f"• *İletişim Kanalı:* Telegram Doğrudan Mesajlaşma\n"
         f"• *Kanal Durumu:* Aktif ve Korunuyor\n"
         f"• *Şifreleme:* HMAC / SHA-256 Korumalı\n\n"
@@ -244,11 +244,11 @@ def send_test_notification(telegram_id: str) -> bool:
     keyboard = {
         "inline_keyboard": [
             [
-                {"text": "⚙️ Ayarları Yönet", "callback_data": "cmd_ayarlar"},
-                {"text": "🔔 Bildirim Tercihleri", "callback_data": "cmd_bildirimler"}
+                {"text": "Ayarlar", "callback_data": "cmd_ayarlar"},
+                {"text": "Bildirimler", "callback_data": "cmd_bildirimler"}
             ],
             [
-                {"text": "🏠 Ana Menü", "callback_data": "cmd_start"}
+                {"text": "Ana menü", "callback_data": "cmd_start"}
             ]
         ]
     }

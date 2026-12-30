@@ -10,6 +10,7 @@ Telegram botu için güvenli, amaca yönelik ve esnek backend rotaları.
 - Sure & ayet metin ve meal verileri
 """
 
+from datetime import datetime
 import os
 import re
 import json

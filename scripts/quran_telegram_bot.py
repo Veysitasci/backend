@@ -12,6 +12,8 @@ import json
 import time
 import hmac
 import hashlib
+import re
+import threading
 import urllib.request
 import urllib.parse
 import urllib.error
@@ -28,6 +30,9 @@ if sys.platform == 'win32':
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR = os.path.dirname(SCRIPT_DIR)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+from telegram_bot_texts import LABELS, apply_profile
 sys.path.insert(0, BACKEND_DIR)
 
 ENV_FILE = os.path.join(BACKEND_DIR, '.env')
@@ -176,6 +181,7 @@ SURAHS = {
     110: ("Nasr", "النصر", 3, "Medenî"),
     111: ("Tebbet", "المسد", 5, "Mekkî"),
     112: ("İhlâs", "الإخلاص", 4, "Mekkî"),
+    113: ("Felak", "الفلق", 5, "Mekkî"),
     114: ("Nâs", "الناس", 6, "Mekkî"),
 }
 
@@ -266,7 +272,10 @@ def tg_request(method, data=None, timeout=35):
     except urllib.error.HTTPError as e:
         err = e.read().decode('utf-8', errors='ignore')
         print(f"[TG ERROR] {method} HTTP {e.code}: {err}")
-        return None
+        try:
+            return json.loads(err)  # "ok": false ve açıklaması; çağıranlar ok alanına bakar
+        except ValueError:
+            return None
     except Exception as e:
         print(f"[TG ERROR] {method} Hata: {e}")
         return None
@@ -316,7 +325,20 @@ def send_msg(chat_id, text, reply_markup=None, parse_mode="Markdown"):
     }
     if reply_markup:
         payload["reply_markup"] = reply_markup
-    return tg_request("sendMessage", payload, timeout=10)
+    res = tg_request("sendMessage", payload, timeout=10)
+    if res and not res.get("ok") and "can't parse" in (res.get("description") or ""):
+        payload.pop("parse_mode")  # biçim bozuksa mesaj kaybolmasın, düz yazı gitsin
+        res = tg_request("sendMessage", payload, timeout=10)
+    return res
+
+
+def btn(text, data=None, url=None):
+    """Sade buton: data bot içi işlem, url Telegram içinde açılan site sayfası"""
+    return {"text": text, "web_app": {"url": url}} if url else {"text": text, "callback_data": data}
+
+
+def keyboard(*rows):
+    return {"inline_keyboard": [row for row in rows if row]}
 
 
 def edit_or_send_msg(chat_id, text, reply_markup=None, parse_mode="Markdown", message_id=None):
@@ -1079,7 +1101,14 @@ class I18nManager(dict):
         return self.get(lang)
 
 
+for _lang, _labels in LABELS.items():
+    I18N[_lang].update(_labels)
+
 I18N = I18nManager(I18N)
+
+
+def texts(chat_id):
+    return I18N.get(get_user_lang(chat_id), I18N["tr"])
 
 # Yerel kalıcı kullanıcı tercihleri (bot restart olsa bile kaybolmaz)
 SETTINGS_FILE = os.path.join(BACKEND_DIR, 'data', 'telegram_user_settings.json')
@@ -1165,7 +1194,7 @@ def send_chat_action(chat_id, action="upload_document"):
     return tg_request("sendChatAction", {"chat_id": chat_id, "action": action}, timeout=5)
 
 
-def upload_file_to_telegram(method, file_path, field_name, extra_params=None, timeout=120):
+def upload_file_to_telegram(method, file_path, field_name, extra_params=None, timeout=120, content_type="audio/mpeg"):
     """
     Standart kütüphane ile Telegram Bot API'ye multipart/form-data dosya yükler.
     Ek kütüphane bağımlılığı olmadan temiz ve hızlı çalışır.
@@ -1184,7 +1213,7 @@ def upload_file_to_telegram(method, file_path, field_name, extra_params=None, ti
     filename = os.path.basename(file_path)
     body.extend(f"--{boundary}\r\n".encode('utf-8'))
     body.extend(f'Content-Disposition: form-data; name="{field_name}"; filename="{filename}"\r\n'.encode('utf-8'))
-    body.extend(b"Content-Type: audio/mpeg\r\n\r\n")
+    body.extend(f"Content-Type: {content_type}\r\n\r\n".encode('utf-8'))
 
     try:
         with open(file_path, "rb") as f:
@@ -1293,7 +1322,7 @@ def play_surah(chat_id, sure_no):
     if user_lang != 'tr':
         local_path = ""
         stream_url = f"https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/{s_no}.mp3"
-        performer = "Mishary Rashid Alafasy - FİKİR Quran"
+        performer = "Mishary Rashid Alafasy"
         if user_lang == 'en':
             title = f"{s_no}. Surah {s_name}"
         elif user_lang == 'ar':
@@ -1310,9 +1339,9 @@ def play_surah(chat_id, sure_no):
         stream_url = f"https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/{s_no}.mp3"
         title = f"{s_no}. {s_name} Suresi"
         if os.path.exists(local_path):
-            performer = "Saad Al-Ghamdi & Hayri Küçükdeniz - FİKİR Quran"
+            performer = "Saad Al-Ghamdi & Hayri Küçükdeniz"
         else:
-            performer = "Mishary Rashid Alafasy - FİKİR Quran"
+            performer = "Mishary Rashid Alafasy"
 
     caption = t['audio_caption_surah'].format(
         s_no=s_no,
@@ -1415,13 +1444,11 @@ def execute_city_search(chat_id, query):
         return
 
     send_chat_action(chat_id, "typing")
-    send_msg(chat_id, f"🔍 *'{clean_q}'* {t['searching_location']}")
-
     res = backend_api(f"/api/telegram/prayer/search-city?q={urllib.parse.quote(clean_q)}&lang={user_lang}", "GET")
     results = res.get("results") or []
 
     if not results:
-        send_msg(chat_id, f"❌ *'{clean_q}'* {t['city_search_no_results']}")
+        send_msg(chat_id, f"*{md_escape(clean_q)}* {t['city_search_no_results']}", keyboard([btn(t['b_city_search'], "cmd_search_city_prompt")], [btn(t['b_home'], "cmd_start")]))
         return
 
     CITY_SEARCH_CACHE[chat_id] = results
@@ -1430,31 +1457,23 @@ def execute_city_search(chat_id, query):
     for idx, item in enumerate(results[:8]):
         name = item.get("name") or "Şehir"
         country = item.get("country") or ""
-        flag = item.get("flag") or "🌐"
-        label = f"{flag} {name}, {country}"[:35]
-        buttons.append([{"text": label, "callback_data": f"select_city_{idx}"}])
+        label = f"{name}, {country}" if country else name
+        buttons.append([btn(label[:40], f"select_city_{idx}")])
 
-    buttons.append([{"text": f"🔙 {t['back_btn']}", "callback_data": "cmd_city_menu"}])
-
-    msg = (
-        f"*{t['city_search_results_title']}* 📍\n\n"
-        f"*{t['city_search_query_lbl']}:* `{clean_q}`\n"
-        f"{t['city_search_select_prompt']}"
-    )
-    send_msg(chat_id, msg, reply_markup={"inline_keyboard": buttons})
+    buttons.append([btn(t['b_back'], "cmd_city_menu")])
+    send_msg(chat_id, f"*{md_escape(clean_q)}*\n\n{t['city_search_select_prompt']}", keyboard(*buttons))
 
 
 def handle_select_city(chat_id, idx, message_id=None):
     """Kullanıcının arama sonuçlarından seçtiği şehri/köyü kaydeder ve vakitleri mesajı güncelleyerek sunar"""
     results = CITY_SEARCH_CACHE.get(chat_id) or []
     if idx < 0 or idx >= len(results):
-        send_msg(chat_id, "⚠️ Seçim zaman aşımına uğradı, lütfen `/sehir` yazarak tekrar arama yapınız.")
+        handle_city_menu(chat_id, message_id=message_id)
         return
 
     selected = results[idx]
     city_name = selected.get("name") or ""
     country_name = selected.get("country") or ""
-    flag = selected.get("flag") or "🌐"
     lat = selected.get("latitude")
     lon = selected.get("longitude")
     method_id = selected.get("recommended_method", 13)
@@ -1481,8 +1500,7 @@ def handle_start(chat_id, user_first_name="Kullanıcı", text="/start", message_
     otp = extract_otp_from_text(text)
 
     if otp:
-        send_msg(chat_id, "*GÜVENLİ EŞLEŞTİRME*\n\nBağlantı kodu kontrol ediliyor, lütfen bekleyiniz...")
-        
+        send_chat_action(chat_id, "typing")
         res = backend_api("/api/auth/link-telegram-bot", "POST", {
             "otp": otp,
             "telegram_id": str(chat_id)
@@ -1496,282 +1514,133 @@ def handle_start(chat_id, user_first_name="Kullanıcı", text="/start", message_
                 display_name = "Değerli Kullanıcımız"
             safe_display_name = md_escape(display_name)
 
-            keyboard = {
-                "inline_keyboard": [
-                    [
-                        {"text": "🛡️ Cihazı Doğrula ve Onayla (Modal)", "web_app": {"url": verify_url}}
-                    ],
-                    [
-                        {"text": "🌐 Tarayıcıda Doğrula", "url": verify_url}
-                    ]
-                ]
-            }
             msg = (
-                f"*FİKİR KURAN APİ - GÜVENLİ EŞLEŞTİRME*\n\n"
-                f"Sayın *{safe_display_name}*,\n"
-                f"Hesabınızı Telegram botumuza bağlama talebiniz oluşturuldu.\n\n"
-                f"*Onay Adımı:*\n"
-                f"Aşağıdaki **Cihazı Doğrula ve Onayla** butonuna tıklayarak açılan pencereden bağlantıyı onaylamanız gerekmektedir.\n\n"
-                f"*Güvenlik Kuralı:*\n"
-                f"Doğrulama işlemini bağlantıyı başlattığınız cihaz ve ağ üzerinden onaylamanız gerekmektedir."
+                f"*Hesabı bağla*\n\n"
+                f"{safe_display_name}, son adım: bağlantıyı onaylayın.\n"
+                f"Onayı, bağlantıyı başlattığınız cihazda yapın."
             )
-            send_msg(chat_id, msg, reply_markup=keyboard)
+            send_msg(chat_id, msg, keyboard([btn("Cihazı onayla", url=verify_url)], [{"text": "Tarayıcıda aç", "url": verify_url}]))
         else:
             err_msg = res.get("message", "Geçersiz veya süresi dolmuş bağlantı kodu.")
-            send_msg(chat_id, f"*BAĞLANTI BAŞARISIZ*\n\n{md_escape(err_msg)}\n\nLütfen Kuran API Portalı profil sayfanızdan yeni bir bağlantı kodu oluşturunuz.")
+            send_msg(chat_id, f"*Hesap bağlanamadı*\n\n{md_escape(err_msg)}\n\nSitedeki profil sayfanızdan yeni bir bağlantı oluşturun.", keyboard([btn("Profilimi aç", url=f"{PORTAL_URL}/profile")], [btn("Ana menü", "cmd_start")]))
         return
 
-    user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-    lang_info = SUPPORTED_LANGUAGES.get(user_lang, SUPPORTED_LANGUAGES["tr"])
+    handle_menu(chat_id, user_first_name, message_id)
 
-    # 1. Kullanıcının bağlı bir hesabı olup olmadığını kontrol et
-    profile_res = backend_api("/api/auth/telegram-profile", "POST", {"telegram_id": str(chat_id)})
-    is_linked = profile_res.get("success") and bool(profile_res.get("user"))
 
-    if is_linked:
-        u = profile_res.get("user", {})
-        username = u.get("username", "")
-        name = u.get("full_name") or user_first_name or username
-        safe_name = md_escape(name)
-        safe_username = md_escape(username)
-        points = u.get("stats", {}).get("points") or u.get("points", 0)
-        streak = u.get("stats", {}).get("streak") or u.get("streak", 0)
-        perms = u.get("api_permissions") or {}
-        is_notify = perms.get("telegram_notifications", True)
-        is_2fa = u.get("is_2fa_enabled", False)
+def home_row(t):
+    return [btn(t['b_home'], "cmd_start")]
 
-        welcome = (
-            f"*{t['bot_title']}*\n\n"
-            f"*{t['welcome_user']}, {safe_name}*\n"
-            f"{t['account_synced']}\n\n"
-            f"*{t['account_status_title']}:*\n"
-            f"• *{t['user_lbl']}:* `{safe_username}`\n"
-            f"• *{t['points_streak_lbl']}:* `{points} {t['points_suffix']}` | `{streak} {t['streak_suffix']}`\n"
-            f"• *{t['notifications_lbl']}:* `{'✅ ' + t['status_on'] if is_notify else '❌ ' + t['status_off']}`\n"
-            f"• *{t['two_fa_lbl']}:* `{'🛡️ ' + t['status_active'] if is_2fa else '❌ ' + t['status_off']}`\n"
-            f"• *{t['current_lang']}:* `{lang_info['label']}`\n\n"
-            f"*{t['quick_actions_lbl']}:*\n"
-            f"{t['quick_actions_desc']}"
-        )
-        keyboard = {
-            "inline_keyboard": [
-                [
-                    {"text": f"{t['my_profile_btn']} (Modal)", "web_app": {"url": f"{PORTAL_URL}/profile"}},
-                    {"text": f"{t['my_stats_btn']} (Modal)", "web_app": {"url": f"{PORTAL_URL}/dashboard"}}
-                ],
-                [
-                    {"text": f"✨ {t['daily_verse_btn']}", "callback_data": "cmd_gunun_ayeti"},
-                    {"text": f"📜 {t['hadith_btn']}", "callback_data": "cmd_hadis"}
-                ],
-                [
-                    {"text": f"🕌 {t['prayers_btn']}", "callback_data": "cmd_namaz_vakitleri"},
-                    {"text": f"🔍 {t['search_surah_btn']}", "callback_data": "sureler_menu"}
-                ],
-                [
-                    {"text": f"🌐 {t['lang_setting_btn']}: {lang_info['flag']}", "callback_data": "cmd_dil"},
-                    {"text": f"⚙️ {t['settings_btn']}", "callback_data": "cmd_ayarlar"}
-                ]
-            ]
-        }
-        edit_or_send_msg(chat_id, welcome, reply_markup=keyboard, message_id=message_id)
-        return
 
-    # Hesap bağlı değilse standart tanıtım menüsü
-    keyboard = {
-        "inline_keyboard": [
-            [
-                {"text": f"{t['link_account_btn']} (Modal)", "web_app": {"url": f"{PORTAL_URL}/profile"}},
-                {"text": f"{t['quran_portal_btn']}", "web_app": {"url": PORTAL_URL}}
-            ],
-            [
-                {"text": f"✨ {t['daily_verse_btn']}", "callback_data": "cmd_gunun_ayeti"},
-                {"text": f"📜 {t['hadith_btn']}", "callback_data": "cmd_hadis"}
-            ],
-            [
-                {"text": f"🕌 {t['prayers_btn']}", "callback_data": "cmd_namaz_vakitleri"},
-                {"text": f"🔍 {t['search_surah_btn']}", "callback_data": "sureler_menu"}
-            ],
-            [
-                {"text": f"🌐 {t['lang_setting_btn']}: {lang_info['flag']}", "callback_data": "cmd_dil"},
-                {"text": f"⚙️ {t['settings_btn']}", "callback_data": "cmd_ayarlar"}
-            ],
-            [
-                {"text": f"❓ {t['help_btn']}", "callback_data": "cmd_yardim"}
-            ]
-        ]
-    }
-    safe_first_name = md_escape(user_first_name)
-    welcome = (
-        f"*{t['bot_title']}*\n\n"
-        f"*{t['welcome_user']}, {safe_first_name}*\n"
-        f"{t['start_desc']}\n\n"
-        f"*{t['start_features_title']}:*\n"
-        f"• {t['start_f1']}\n"
-        f"• {t['start_f2']}\n"
-        f"• {t['start_f3']}\n"
-        f"• {t['start_f4']}\n"
-        f"• {t['start_f5']}\n"
-        f"• {t['start_f6']}"
-    )
-    edit_or_send_msg(chat_id, welcome, reply_markup=keyboard, message_id=message_id)
+def on_off(t, label, value):
+    return f"{t[label]}: {t['status_on'] if value else t['status_off']}"
+
+
+def get_profile(chat_id):
+    """Bota bağlı hesabı döner; bağlı değilse boş sözlük"""
+    res = backend_api("/api/auth/telegram-profile", "POST", {"telegram_id": str(chat_id)})
+    return (res.get("user") or {}) if res.get("success") else {}
+
+
+def ask(chat_id, state, prompt_key, message_id=None, back="cmd_start"):
+    """Kullanıcıdan yazı ister; sıradaki mesajı process_update bu duruma göre işler"""
+    t = texts(chat_id)
+    USER_STATE[chat_id] = state
+    edit_or_send_msg(chat_id, t[prompt_key], keyboard([btn(t['b_cancel'], back)]), message_id=message_id)
+
+
+def handle_menu(chat_id, first_name="", message_id=None):
+    t = texts(chat_id)
+    greeting = f"{t['hello']}, {md_escape(first_name)}!\n\n" if first_name else ""
+    edit_or_send_msg(chat_id, f"*{t['bot_title']}*\n\n{greeting}{t['menu_text']}", keyboard(
+        [btn(t['b_verse'], "cmd_gunun_ayeti"), btn(t['b_hadith'], "cmd_hadis")],
+        [btn(t['b_prayer'], "cmd_namaz_vakitleri"), btn(t['b_surahs'], "sureler_menu")],
+        [btn(t['b_search'], "cmd_ara"), btn(t['b_settings'], "cmd_ayarlar")],
+        [btn(t['b_site'], url=PORTAL_URL)],
+    ), message_id=message_id)
 
 
 def handle_profile(chat_id, message_id=None):
-    user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-    res = backend_api("/api/auth/telegram-profile", "POST", {"telegram_id": str(chat_id)})
-    if res.get("success") and res.get("user"):
-        u = res["user"]
-        perms = u.get("api_permissions") or {}
-        is_notify = perms.get("telegram_notifications", True)
-        username = md_escape(u.get('username', 'N/A'))
-        full_name = md_escape(u.get('full_name') or t['not_specified'])
-        msg = (
-            f"*{t['bot_title']} - {t['profile_title']}*\n\n"
-            f"*{t['personal_info_lbl']}:*\n"
-            f"• *{t['username_lbl']}:* `{username}`\n"
-            f"• *{t['fullname_lbl']}:* {full_name}\n"
-            f"• *{t['email_lbl']}:* `{u.get('email', 'N/A')}`\n\n"
-            f"*{t['activity_stats_lbl']}:*\n"
-            f"• *{t['total_points_lbl']}:* `{u.get('points', 0)} {t['points_suffix']}`\n"
-            f"• *{t['daily_streak_lbl']}:* `{u.get('streak_count', 0)} {t['streak_suffix']}`\n\n"
-            f"*{t['sec_notify_prefs_lbl']}:*\n"
-            f"• *{t['notifications_lbl']}:* `{'✅ ' + t['status_on'] if is_notify else '❌ ' + t['status_off']}`\n"
-            f"• *{t['two_fa_lbl']}:* `{'🛡️ ' + t['status_active'] if u.get('is_2fa_enabled') else '❌ ' + t['status_off']}`\n"
-            f"• *{t['current_lang']}:* `{SUPPORTED_LANGUAGES.get(user_lang, {}).get('label', user_lang)}`\n"
-            f"• *{t['link_date_lbl']}:* `{u.get('telegram_link_meta', {}).get('linked_at', 'Aktif')[:10]}`\n\n"
-            f"*{t['account_status_title']}:*\n"
-            f"{t['account_synced']}"
-        )
-        keyboard = {
-            "inline_keyboard": [
-                [
-                    {"text": f"{t['profile_edit_btn']} (Modal)", "web_app": {"url": f"{PORTAL_URL}/profile"}},
-                    {"text": f"{t['my_stats_btn']}", "web_app": {"url": f"{PORTAL_URL}/dashboard"}}
-                ],
-                [
-                    {"text": f"🔔 {t['notifications_lbl']} ({t['status_on'] if is_notify else t['status_off']})", "callback_data": "cmd_bildirimler"},
-                    {"text": f"🌐 {t['lang_setting_btn']}", "callback_data": "cmd_dil_settings"}
-                ],
-                [
-                    {"text": f"⚙️ {t['settings_btn']}", "callback_data": "cmd_ayarlar"},
-                    {"text": f"{t['unlink_btn']}", "callback_data": "cmd_unlink_confirm"}
-                ],
-                [
-                    {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-                ]
-            ]
-        }
-        edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
-    else:
-        msg = (
-            f"*{t['no_linked_account_title']}*\n\n"
-            f"{t['no_linked_account_desc']}"
-        )
-        keyboard = {
-            "inline_keyboard": [
-                [{"text": f"{t['link_account_btn']} (Modal)", "web_app": {"url": f"{PORTAL_URL}/profile"}}],
-                [{"text": f"🌐 {t['lang_setting_btn']}", "callback_data": "cmd_dil"}],
-                [{"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}]
-            ]
-        }
-        edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    t = texts(chat_id)
+    u = get_profile(chat_id)
+    if not u:
+        edit_or_send_msg(chat_id, f"*{t['b_account']}*\n\n{t['no_linked_account_desc']}", keyboard(
+            [btn(t['b_link'], url=f"{PORTAL_URL}/profile")],
+            [btn(t['b_back'], "cmd_ayarlar"), btn(t['b_home'], "cmd_start")],
+        ), message_id=message_id)
+        return
+
+    name = md_escape(u.get('full_name') or u.get('username') or '')
+    msg = (
+        f"*{t['b_account']}*\n\n"
+        f"{name}\n{t['account_synced']}\n\n"
+        f"{t['total_points_lbl']}: {u.get('points', 0)}\n"
+        f"{t['daily_streak_lbl']}: {u.get('streak_count', 0)}\n"
+        f"{on_off(t, 'two_fa_lbl', u.get('is_2fa_enabled'))}"
+    )
+    edit_or_send_msg(chat_id, msg, keyboard(
+        [btn(t['b_site'], url=f"{PORTAL_URL}/profile"), btn(t['b_unlink'], "cmd_unlink_confirm")],
+        [btn(t['b_back'], "cmd_ayarlar"), btn(t['b_home'], "cmd_start")],
+    ), message_id=message_id)
+
+
+def verse_audio_row(t, user_lang, s_no, a_no):
+    if user_lang == 'ar':
+        return [btn(t['b_listen'], f"play_ayet_{s_no}_{a_no}_ar")]
+    row = [btn(t['b_listen_ar'], f"play_ayet_{s_no}_{a_no}_ar")]
+    if user_lang in ('tr', 'en', 'fr', 'ru'):  # diğer dillerde meal sesi yok
+        row.insert(0, btn(t['b_listen_meal'], f"play_ayet_{s_no}_{a_no}_trans"))
+    return row
+
+
+def verse_message(title, ar_text, trans_text):
+    parts = [f"*{md_escape(title)}*", md_escape(ar_text), md_escape(trans_text)]
+    return "\n\n".join(p for p in parts if p)
 
 
 def handle_gunun_ayeti(chat_id, mode="daily", message_id=None):
     user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-
+    t = texts(chat_id)
     send_chat_action(chat_id, "typing")
     endpoint = f"/api/telegram/quran/daily-verse?lang={user_lang}"
     if mode == "random":
         endpoint += "&mode=random"
-
     res = backend_api(endpoint, "GET")
+    s_no, a_no = res.get("surah_no"), res.get("ayah_no")
+    if not res.get("success") or not s_no or not a_no:
+        edit_or_send_msg(chat_id, t['load_error'], keyboard(home_row(t)), message_id=message_id)
+        return
 
-    if res.get("success"):
-        s_no = res.get("surah_no", 2)
-        a_no = res.get("ayah_no", 286)
-        s_name = res.get("surah_name", "Bakara")
-        ar_text = res.get("arabic_text", "")
-        trans_text = res.get("translation", "")
-        is_random = res.get("mode") == "random"
-    else:
-        s_no, a_no, s_name = 2, 286, "Bakara"
-        ar_text = "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا"
-        trans_text = "Allah hiç kimseye gücünün yettiğinden fazlasını yüklemez."
-        is_random = False
-
-    header_title = t['another_verse'] if is_random else t['daily_verse_btn']
-
-    msg = (
-        f"*{header_title.upper()}*\n\n"
-        f"📖 *{s_name}*, {a_no}\n\n"
-        f"_{ar_text}_\n\n"
-        f"\"{trans_text}\"\n\n"
-        f"🕋 _{t['bot_title']}_"
-    )
-    if user_lang != 'ar':
-        audio_row = [
-            {"text": f"{t['listen_translation_btn']}", "callback_data": f"play_ayet_{s_no}_{a_no}_trans"},
-            {"text": f"{t['listen_arabic_btn']}", "callback_data": f"play_ayet_{s_no}_{a_no}_ar"}
-        ]
-    else:
-        audio_row = [
-            {"text": f"{t['listen_ayah_mp3']}", "callback_data": f"play_ayet_{s_no}_{a_no}_ar"}
-        ]
-
-    keyboard = {
-        "inline_keyboard": [
-            [
-                {"text": f"{t.get('another_verse', '🎲 Başka Ayet')}", "callback_data": "cmd_baska_ayet"}
-            ],
-            audio_row,
-            [
-                {"text": f"{t['view_in_surah']}", "web_app": {"url": f"{PORTAL_URL}/?sure={s_no}&ayet={a_no}"}},
-                {"text": f"🌐 {t['lang_setting_btn']}", "callback_data": "cmd_dil_ayet"}
-            ],
-            [
-                {"text": f"📜 {t['hadith_btn']}", "callback_data": "cmd_hadis"},
-                {"text": f"🕌 {t['prayers_btn']}", "callback_data": "cmd_namaz_vakitleri"}
-            ],
-            [
-                {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-            ]
-        ]
-    }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    name = res.get("surah_name") or get_surah_display_name(s_no, user_lang)
+    ar_text = res.get("arabic_text") or ""
+    trans_text = "" if user_lang == 'ar' else (res.get("translation") or "")
+    edit_or_send_msg(chat_id, verse_message(f"{name}, {a_no}", ar_text, trans_text), keyboard(
+        verse_audio_row(t, user_lang, s_no, a_no),
+        [btn(t['b_more_verse'], "cmd_baska_ayet"), btn(t['b_read'], url=f"{PORTAL_URL}/?sure={s_no}&ayet={a_no}")],
+        home_row(t),
+    ), message_id=message_id)
 
 
 def handle_namaz_vakitleri(chat_id, city=None, lat=None, lon=None, method=None, message_id=None):
     """
-    Kullanıcının kayıtlı profiline veya parametreye göre güncel namaz vakitlerini döner.
-    Türkiye şehirlerinde Diyanet takvimini, küresel konumlarda Fikir Astronomik motorunu çalıştırır.
-    Mesajı yerinde güncelleyerek sohbet kirliliğini önler.
+    Kayıtlı konuma veya parametreye göre namaz vakitlerini gösterir.
+    Konum hiç seçilmemişse bir şehir varsaymak yerine şehir seçtirir.
     """
-    user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-
-    # Kayıtlı tercihlerden al
+    t = texts(chat_id)
     if not city and lat is None:
         c_str = str(chat_id)
         local_s = USER_SETTINGS_CACHE.get(c_str, {})
-        city = local_s.get("city")
-        lat = local_s.get("lat")
-        lon = local_s.get("lon")
-        method = local_s.get("method")
-
+        city, lat, lon, method = (local_s.get(k) for k in ("city", "lat", "lon", "method"))
         if not city and lat is None:
             p = backend_api("/api/telegram/profile", "POST", {"telegram_id": c_str})
             perms = (p.get("user") or {}).get("api_permissions") or {}
-            city = perms.get("telegram_city", "Elazığ")
-            lat = perms.get("telegram_lat")
-            lon = perms.get("telegram_lon")
+            city, lat, lon = (perms.get(k) for k in ("telegram_city", "telegram_lat", "telegram_lon"))
             method = perms.get("prayer_method", 13)
+        if not city and lat is None:
+            handle_city_menu(chat_id, message_id=message_id)
+            return
 
     send_chat_action(chat_id, "typing")
-
     if lat is not None and lon is not None:
         endpoint = f"/api/telegram/prayer/times?lat={lat}&lon={lon}"
         if method:
@@ -1779,227 +1648,92 @@ def handle_namaz_vakitleri(chat_id, city=None, lat=None, lon=None, method=None, 
         if city:
             endpoint += f"&city={urllib.parse.quote(city)}"
     else:
-        clean_city = (city or "Elazığ").strip()
-        endpoint = f"/api/telegram/prayer/times?city={urllib.parse.quote(clean_city)}"
+        endpoint = f"/api/telegram/prayer/times?city={urllib.parse.quote(city.strip())}"
 
     res = backend_api(endpoint, "GET")
-    data = res.get("times") or {}
-    today_str = datetime.now().strftime("%d.%m.%Y")
-    display_city = res.get("city") or (city.title() if city else "Elazığ")
-    country = res.get("country") or "Türkiye"
-    flag = res.get("flag") or "🇹🇷"
-    method_name = res.get("method_name") or "Diyanet İşleri Başkanlığı"
-
-    if data and any(k.lower() in [key.lower() for key in data.keys()] for k in ["imsak", "ogle", "yatsi"]):
-        imsak = data.get("imsak") or data.get("Imsak")
-        gunes = data.get("gunes") or data.get("Gunes")
-        ogle = data.get("ogle") or data.get("Ogle")
-        ikindi = data.get("ikindi") or data.get("Ikindi")
-        aksam = data.get("aksam") or data.get("Aksam")
-        yatsi = data.get("yatsi") or data.get("Yatsi")
-
-        time_labels = t.get("times", {})
-        imsak_lbl = time_labels.get("imsak", "İmsak")
-        gunes_lbl = time_labels.get("gunes", "Güneş")
-        ogle_lbl = time_labels.get("ogle", "Öğle")
-        ikindi_lbl = time_labels.get("ikindi", "İkindi")
-        aksam_lbl = time_labels.get("aksam", "Akşam")
-        yatsi_lbl = time_labels.get("yatsi", "Yatsı")
-
-        msg = (
-            f"*{t['prayers_title']}* 🕌\n\n"
-            f"*{t['location']}:* {flag} *{display_city}*, {country}\n"
-            f"*{t['date']}:* `{today_str}`\n"
-            f"*{t['method']}:* _{method_name}_\n\n"
-            f"*{t['prayer_daily_times_lbl']}:*\n"
-            f"• *{imsak_lbl}:* `{imsak}`\n"
-            f"• *{gunes_lbl}:* `{gunes}`\n"
-            f"• *{ogle_lbl}:* `{ogle}`\n"
-            f"• *{ikindi_lbl}:* `{ikindi}`\n"
-            f"• *{aksam_lbl}:* `{aksam}`\n"
-            f"• *{yatsi_lbl}:* `{yatsi}`\n\n"
-            f"🕋 _{t['astronomy_notice']}_"
-        )
+    times = {str(k).lower(): v for k, v in (res.get("times") or {}).items()}
+    place = ", ".join(md_escape(x) for x in (res.get("city") or city, res.get("country")) if x)
+    head = f"*{t['b_prayer']}*\n{place}\n{datetime.now().strftime('%d.%m.%Y')}\n\n"
+    names = ("imsak", "gunes", "ogle", "ikindi", "aksam", "yatsi")
+    if all(times.get(n) for n in names):
+        msg = head + "\n".join(f"{t['times'][n]}: *{times[n]}*" for n in names)
+        method_name = re.sub(r'^\d+\s*\W\s*', '', res.get("method_name") or "")
+        if method_name:
+            msg += f"\n\n{md_escape(method_name)}"
     else:
-        msg = (
-            f"*{t['prayers_title']}* 🕌\n\n"
-            f"*{t['location']}:* {display_city}\n"
-            f"*{t['date']}:* `{today_str}`\n\n"
-            f"⚠️ {t['prayer_failed_msg']}"
-        )
+        msg = head + t['load_error']
 
-    keyboard = {
-        "inline_keyboard": [
-            [
-                {"text": f"🏙️ {t['change_city']}", "callback_data": "cmd_city_menu"},
-                {"text": f"📜 {t['hadith_btn']}", "callback_data": "cmd_hadis"}
-            ],
-            [
-                {"text": f"✨ {t['daily_verse_btn']}", "callback_data": "cmd_gunun_ayeti"},
-                {"text": f"🔔 {t['notifications_lbl']}", "callback_data": "cmd_bildirimler"}
-            ],
-            [
-                {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-            ]
-        ]
-    }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    edit_or_send_msg(chat_id, msg, keyboard(
+        [btn(t['b_change_city'], "cmd_city_menu")],
+        home_row(t),
+    ), message_id=message_id)
+
+
+# Buton -> (backend'deki ayar adı, ardından açılacak ekran)
+TOGGLES = {
+    "toggle_notify_general": "telegram_notifications",
+    "toggle_notify_verse": "notify_daily_verse",
+    "toggle_notify_prayer": "notify_prayer_times",
+    "toggle_notify_security": "notify_security_alerts",
+    "toggle_2fa_login": "telegram_2fa_login",
+}
+
+
+def handle_toggle(chat_id, data, message_id=None):
+    key = TOGGLES[data]
+    p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
+    current = ((p.get("user") or {}).get("api_permissions") or {}).get(key, True)
+    if p.get("user"):
+        backend_api("/api/telegram/settings/update", "POST", {"telegram_id": str(chat_id), key: not current})
+    if data == "toggle_2fa_login":
+        handle_ayarlar(chat_id, message_id=message_id)
+    else:
+        handle_notifications_menu(chat_id, message_id=message_id)
 
 
 def handle_notifications_menu(chat_id, message_id=None):
-    user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-    res = backend_api("/api/auth/telegram-profile", "POST", {"telegram_id": str(chat_id)})
-    is_linked = res.get("success") and bool(res.get("user"))
-
-    if not is_linked:
-        msg = (
-            f"*{t['notify_mgmt_title']}*\n\n"
-            f"{t['no_linked_account_desc']}"
-        )
-        keyboard = {
-            "inline_keyboard": [
-                [{"text": f"{t['link_account_btn']} (Modal)", "web_app": {"url": f"{PORTAL_URL}/profile"}}],
-                [{"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}]
-            ]
-        }
-        edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    t = texts(chat_id)
+    p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
+    if not p.get("user"):
+        handle_profile(chat_id, message_id=message_id)
         return
-
-    u = res.get("user", {})
-    perms = u.get("api_permissions") or {}
-    is_notify = perms.get("telegram_notifications", True)
-    notify_verse = perms.get("notify_daily_verse", True)
-    notify_prayer = perms.get("notify_prayer_times", True)
-    notify_security = perms.get("notify_security_alerts", True)
-    city = perms.get("telegram_city", "Elazığ")
-
-    msg = (
-        f"*{t['notify_mgmt_title']}*\n\n"
-        f"• *{t['user_lbl']}:* `{u.get('username')}`\n"
-        f"• *{t['notify_general_btn']}:* `{'✅ ' + t['status_on'] if is_notify else '❌ ' + t['status_off']}`\n\n"
-        f"*{t['sec_notify_prefs_lbl']}:*\n"
-        f"• *{t['notify_verse_btn']}:* `{'✅ ' + t['status_on'] if notify_verse else '❌ ' + t['status_off']}`\n"
-        f"• *{t['notify_prayer_btn']}:* `{'✅ ' + t['status_on'] if notify_prayer else '❌ ' + t['status_off']}`\n"
-        f"• *{t['notify_security_btn']}:* `{'✅ ' + t['status_on'] if notify_security else '❌ ' + t['status_off']}`\n"
-        f"• *{t['location']}:* `{city}`\n\n"
-        f"{t['notify_mgmt_desc']}"
-    )
-
-    btn_general = {"text": f"🔔 {t['notify_general_btn']}: {'✅ ' + t['status_on'] if is_notify else '❌ ' + t['status_off']}", "callback_data": "toggle_notify_general"}
-    btn_verse = {"text": f"📖 {t['notify_verse_btn']}: {'✅ ' + t['status_on'] if notify_verse else '❌ ' + t['status_off']}", "callback_data": "toggle_notify_verse"}
-    btn_prayer = {"text": f"🕌 {t['notify_prayer_btn']}: {'✅ ' + t['status_on'] if notify_prayer else '❌ ' + t['status_off']}", "callback_data": "toggle_notify_prayer"}
-    btn_security = {"text": f"🛡️ {t['notify_security_btn']}: {'✅ ' + t['status_on'] if notify_security else '❌ ' + t['status_off']}", "callback_data": "toggle_notify_security"}
-
-    keyboard = {
-        "inline_keyboard": [
-            [btn_general],
-            [btn_verse, btn_prayer],
-            [btn_security],
-            [
-                {"text": f"🏙️ {t['change_city']}", "callback_data": "cmd_city_menu"},
-                {"text": f"{t['notify_test_btn']}", "callback_data": "notify_test"}
-            ],
-            [
-                {"text": f"⚙️ {t['settings_btn']}", "callback_data": "cmd_ayarlar"},
-                {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-            ]
+    perms = p["user"].get("api_permissions") or {}
+    all_on = perms.get("telegram_notifications", True)
+    rows = [[btn(on_off(t, 'b_notify', all_on), "toggle_notify_general")]]
+    if all_on:
+        rows += [
+            [btn(on_off(t, 'notify_verse_btn', perms.get("notify_daily_verse", True)), "toggle_notify_verse")],
+            [btn(on_off(t, 'notify_prayer_btn', perms.get("notify_prayer_times", True)), "toggle_notify_prayer")],
+            [btn(on_off(t, 'notify_security_btn', perms.get("notify_security_alerts", True)), "toggle_notify_security")],
+            [btn(t['b_test'], "notify_test")],
         ]
-    }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    rows.append([btn(t['b_back'], "cmd_ayarlar"), btn(t['b_home'], "cmd_start")])
+    edit_or_send_msg(chat_id, f"*{t['b_notify']}*\n\n{t['notify_mgmt_desc']}", keyboard(*rows), message_id=message_id)
 
 
 def handle_ayarlar(chat_id, message_id=None):
     user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-    c_str = str(chat_id)
+    t = texts(chat_id)
+    p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
+    linked = bool(p.get("user"))
+    perms = (p.get("user") or {}).get("api_permissions") or {}
+    city = USER_SETTINGS_CACHE.get(str(chat_id), {}).get("city") or perms.get("telegram_city")
+    lang_name = SUPPORTED_LANGUAGES.get(user_lang, {}).get("name", user_lang)
 
-    # 1. Konum / Şehir tercihlerini al
-    local_s = USER_SETTINGS_CACHE.get(c_str, {})
-    city = local_s.get("city")
-    country = local_s.get("country", "")
-
-    # 2. Bağlı profil kontrolü
-    res = backend_api("/api/auth/telegram-profile", "POST", {"telegram_id": c_str})
-    is_linked = res.get("success") and bool(res.get("user"))
-    u = res.get("user") or {}
-    perms = u.get("api_permissions") or {}
-
-    if not city:
-        city = perms.get("telegram_city", "Elazığ")
-        country = perms.get("telegram_country", "Türkiye")
-
-    is_notify = perms.get("telegram_notifications", True) if is_linked else True
-    is_2fa = u.get("is_2fa_enabled", False) if is_linked else False
-    t_2fa_login = perms.get("telegram_2fa_login", is_2fa) if is_linked else False
-    notify_security = perms.get("notify_security_alerts", True) if is_linked else False
-
-    username_str = u.get('username') if is_linked else md_escape(t['not_specified'])
-
-    msg = (
-        f"*{t['bot_title']} - {t['settings_btn'].upper()}* ⚙️\n\n"
-        f"*{t['personal_info_lbl']}:*\n"
-        f"• *{t['username_lbl']}:* `{username_str}`\n"
-        f"• *Telegram ID:* `{chat_id}`\n"
-        f"• *{t['current_lang']}:* {SUPPORTED_LANGUAGES.get(user_lang, {}).get('flag', '')} *{SUPPORTED_LANGUAGES.get(user_lang, {}).get('label', user_lang)}*\n"
-        f"• *{t['location']}:* 📍 *{city}*{f', {country}' if country else ''}\n\n"
-        f"*{t['sec_notify_prefs_lbl']}:*\n"
-        f"• *{t['notifications_lbl']}:* `{'✅ ' + t['status_on'] if is_notify else '❌ ' + t['status_off']}`\n"
-        f"• *{t['two_fa_lbl']}:* `{'🛡️ ' + t['status_active'] if is_2fa else '❌ ' + t['status_off']}`\n"
-        f"• *{t['account_status_title']}:* `{'✅ ' + t['status_active'] if is_linked else 'ℹ️ ' + t['not_specified']}`\n\n"
-        f"*{t['quick_actions_desc']}*"
-    )
-
-    # 1. Hızlı Dil Seçimi ve 48 Dil Menüsü
-    quick_codes = ['tr', 'ar', 'en', 'de', 'es', 'ru', 'fr', 'az']
-    lang_row1 = []
-    lang_row2 = []
-    for code in quick_codes[:4]:
-        info = SUPPORTED_LANGUAGES.get(code, {})
-        prefix = "✅ " if code == user_lang else ""
-        lang_row1.append({"text": f"{prefix}{info.get('label', code)}", "callback_data": f"set_lang:{code}:cmd_ayarlar"})
-    for code in quick_codes[4:]:
-        info = SUPPORTED_LANGUAGES.get(code, {})
-        prefix = "✅ " if code == user_lang else ""
-        lang_row2.append({"text": f"{prefix}{info.get('label', code)}", "callback_data": f"set_lang:{code}:cmd_ayarlar"})
-
-    keyboard_rows = [
-        lang_row1,
-        lang_row2,
-        [
-            {"text": "🌐 Tüm Diller (48 Dil / All Languages)", "callback_data": "cmd_dil_settings"}
-        ],
-        [
-            {"text": f"{t['change_city']}", "callback_data": "cmd_city_menu"},
-            {"text": f"🔔 {t['notifications_lbl']}", "callback_data": "cmd_bildirimler"}
-        ]
+    rows = [
+        [btn(f"{t['b_lang']}: {lang_name}", "cmd_dil_settings")],
+        [btn(f"{t['b_city']}: {city}" if city else t['b_city'], "cmd_city_menu")],
     ]
-
-    if is_linked:
-        btn_2fa_toggle = {
-            "text": f"🔐 {t['settings_2fa_telegram']}: {'✅ ' + t['status_on'] if t_2fa_login else '❌ ' + t['status_off']}",
-            "callback_data": "toggle_2fa_login"
-        }
-        btn_sec_alert = {
-            "text": f"🛡️ {t['settings_sec_alerts']}: {'✅ ' + t['status_on'] if notify_security else '❌ ' + t['status_off']}",
-            "callback_data": "toggle_notify_security"
-        }
-        keyboard_rows.append([btn_2fa_toggle, btn_sec_alert])
-        keyboard_rows.append([
-            {"text": f"{t['profile_edit_btn']}", "web_app": {"url": f"{PORTAL_URL}/profile"}},
-            {"text": f"{t['unlink_btn']}", "callback_data": "cmd_unlink_confirm"}
-        ])
+    if linked:
+        rows += [
+            [btn(t['b_notify'], "cmd_bildirimler")],
+            [btn(on_off(t, 'b_code', perms.get("telegram_2fa_login")), "toggle_2fa_login")],
+            [btn(t['b_account'], "cmd_profil")],
+        ]
     else:
-        keyboard_rows.append([
-            {"text": f"{t['link_account_btn']} (2FA)", "web_app": {"url": f"{PORTAL_URL}/profile"}}
-        ])
-
-    keyboard_rows.append([
-        {"text": f"{t['main_menu']}", "callback_data": "cmd_start"}
-    ])
-
-    keyboard = {"inline_keyboard": keyboard_rows}
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+        rows.append([btn(t['b_link'], "cmd_profil")])
+    rows.append(home_row(t))
+    edit_or_send_msg(chat_id, f"*{t['b_settings']}*", keyboard(*rows), message_id=message_id)
 
 
 def normalize_surah_name(text):
@@ -2039,182 +1773,152 @@ def find_surah_by_name_or_no(arg):
     return None
 
 
+SURAHS_PER_PAGE = 12
+
+
+def pager(t, page, pages, make_data):
+    row = []
+    if page > 0:
+        row.append(btn(t['b_prev'], make_data(page - 1)))
+    if page < pages - 1:
+        row.append(btn(t['b_next'], make_data(page + 1)))
+    return row
+
+
+def handle_surah_list(chat_id, page=0, message_id=None):
+    user_lang = get_user_lang(chat_id)
+    t = texts(chat_id)
+    pages = (114 + SURAHS_PER_PAGE - 1) // SURAHS_PER_PAGE
+    page = max(0, min(page, pages - 1))
+    first = page * SURAHS_PER_PAGE + 1
+    numbers = range(first, min(first + SURAHS_PER_PAGE, 115))
+    buttons = [btn(f"{n}. {get_surah_display_name(n, user_lang)}", f"sure_{n}") for n in numbers]
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    rows += [pager(t, page, pages, lambda p: f"list_sure:{p}"), home_row(t)]
+    edit_or_send_msg(chat_id, f"*{t['b_surahs']}*  {page + 1}/{pages}\n\n{t['surah_list_text']}",
+                     keyboard(*rows), message_id=message_id)
+
+
 def handle_sure(chat_id, arg="1", message_id=None):
     user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-
-    sure_no = find_surah_by_name_or_no(arg) or 1
-    tr_name, ar_name, verse_count, place = SURAHS.get(sure_no, (f"{sure_no}. Sure", "", 0, ""))
-
-    # Backend'den seçilen dildeki mealle ayetleri çek
-    res = backend_api(f"/api/telegram/quran/surah/{sure_no}?lang={user_lang}", "GET")
-    surah_data = res.get("surah") or {}
-    verses = surah_data.get("preview_verses", [])
-
-    verses_text = ""
-    for v in verses[:3]:
-        v_no = v.get("verse_number") or v.get("ayah", "")
-        txt = v.get("text") or v.get("translation") or ""
-        verses_text += f"\n*{v_no}. Ayet:*\n_{txt}_\n"
-
-    prev_no = sure_no - 1 if sure_no > 1 else 114
-    next_no = sure_no + 1 if sure_no < 114 else 1
-
+    t = texts(chat_id)
+    sure_no = find_surah_by_name_or_no(arg)
+    if not sure_no:
+        handle_surah_list(chat_id, message_id=message_id)
+        return
+    _, ar_name, verse_count, _ = SURAHS[sure_no]
     s_name = get_surah_display_name(sure_no, user_lang)
-    msg = (
-        f"*{sure_no}. {s_name.upper()}* ({ar_name})\n\n"
-        f"*{t['surah_info_lbl']}:*\n"
-        f"• *{t['revelation_place_lbl']}:* {place}\n"
-        f"• *{t['verse_count_lbl']}:* {verse_count}\n"
-        f"• *{t['translation_lang_lbl']}:* {SUPPORTED_LANGUAGES.get(user_lang, {}).get('label', user_lang)}\n\n"
-        f"*{t['first_verses_lbl']}:*\n"
-        f"{verses_text if verses_text else '...'}\n"
-    )
 
-    web_sure_url = f"{PORTAL_URL}/?sure={sure_no}"
+    res = backend_api(f"/api/telegram/quran/surah/{sure_no}?lang={user_lang}", "GET")
+    verses = (res.get("surah") or {}).get("preview_verses") or []
+    lines = []
+    for v in verses[:3]:
+        text = v.get("text") or v.get("translation") or ""
+        if text:
+            lines.append(f"{v.get('verse_number') or v.get('ayah', '')}. {md_escape(text)}")
+    ar_part = f" ({ar_name})" if ar_name and user_lang != 'ar' else ""
+    msg = f"*{sure_no}. {md_escape(s_name)}*{ar_part}\n{verse_count} {t['verse']}\n\n" + ("\n\n".join(lines) or t['load_error'])
 
-    keyboard = {
-        "inline_keyboard": [
-            [
-                {"text": f"{t['listen_surah_mp3']}", "callback_data": f"play_sure_{sure_no}"},
-                {"text": f"{t['read_surah_modal']}", "web_app": {"url": web_sure_url}}
-            ],
-            [
-                {"text": f"⬅️ {prev_no}", "callback_data": f"sure_{prev_no}"},
-                {"text": f"{next_no} ➡️", "callback_data": f"sure_{next_no}"}
-            ],
-            [
-                {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-            ]
-        ]
-    }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    nav = []
+    if sure_no > 1:
+        nav.append(btn(f"{sure_no - 1}. {get_surah_display_name(sure_no - 1, user_lang)}", f"sure_{sure_no - 1}"))
+    if sure_no < 114:
+        nav.append(btn(f"{sure_no + 1}. {get_surah_display_name(sure_no + 1, user_lang)}", f"sure_{sure_no + 1}"))
+    edit_or_send_msg(chat_id, msg, keyboard(
+        [btn(t['b_listen'], f"play_sure_{sure_no}"), btn(t['b_read'], url=f"{PORTAL_URL}/?sure={sure_no}")],
+        nav,
+        [btn(t['b_all_surahs'], f"list_sure:{(sure_no - 1) // SURAHS_PER_PAGE}"), btn(t['b_home'], "cmd_start")],
+    ), message_id=message_id)
+
+
+AYAH_REF = re.compile(r'^\s*(\d{1,3})\s*[:.,/\s]\s*(\d{1,3})\s*$')
 
 
 def handle_ayet(chat_id, text, message_id=None):
+    """'/ayet 2 255', '2 255' veya '2:255' yazısından ayeti gösterir"""
+    ref = AYAH_REF.match(re.sub(r'^/\S+', '', text))
+    if not ref or not 1 <= int(ref[1]) <= 114:
+        ask(chat_id, "WAITING_AYAH", 'ayah_prompt', message_id)
+        return
+    show_ayah(chat_id, int(ref[1]), int(ref[2]), message_id)
+
+
+def show_ayah(chat_id, s_no, a_no, message_id=None):
     user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-    edition = SUPPORTED_LANGUAGES.get(user_lang, {}).get("edition", "diyanet")
-
-    parts = text.split()
-    if len(parts) < 3 or not parts[1].isdigit() or not parts[2].isdigit():
-        send_msg(chat_id, "*AYET ARAMA KULLANIMI*\n\n*Format:* `/ayet <sure_no> <ayet_no>`\n*Örnek:* `/ayet 1 1` veya `/ayet 2 255`")
-        return
-
-    s_no = int(parts[1])
-    a_no = int(parts[2])
-
-    if s_no < 1 or s_no > 114:
-        send_msg(chat_id, "⚠️ Sure numarası 1 ile 114 arasında olmalıdır.")
-        return
-
-    tr_name, ar_name, count, _ = SURAHS.get(s_no, ("", "", 0, ""))
-    if a_no < 1 or a_no > count:
-        send_msg(chat_id, f"⚠️ *{tr_name}* ({count} {t['verse_count_lbl']}).")
+    t = texts(chat_id)
+    edition = SUPPORTED_LANGUAGES[user_lang]["edition"]
+    count = SURAHS[s_no][2]
+    if not 1 <= a_no <= count:
+        send_msg(chat_id, t['bad_ayah'].format(count=count), keyboard(home_row(t)))
         return
 
     def ayah_text(lang_code, lang_edition):
         res = backend_api(f"/api/fikir/quran/v2/{lang_code}/{lang_edition}/surah/{s_no}/{a_no}", "GET")
         return ((res.get("data") or {}).get("ayah") or {}).get("text") or ""
 
-    trans_text = ayah_text(user_lang, edition)
-    ar_text = "" if user_lang == "ar" else ayah_text("ar", SUPPORTED_LANGUAGES["ar"]["edition"])
-    if not trans_text:
-        send_msg(chat_id, "⚠️ Ayet şu anda yüklenemedi. Lütfen biraz sonra tekrar deneyin.")
+    ar_text = ayah_text("ar", SUPPORTED_LANGUAGES["ar"]["edition"])
+    trans_text = "" if user_lang == "ar" else ayah_text(user_lang, edition)
+    if not (ar_text if user_lang == "ar" else trans_text):
+        edit_or_send_msg(chat_id, t['load_error'], keyboard(home_row(t)), message_id=message_id)
         return
-    ar_line = f"_{ar_text}_\n\n" if ar_text else ""
 
-    s_name = get_surah_display_name(s_no, user_lang)
-    msg = (
-        f"*{s_name.upper()}, {a_no}* ({ar_name})\n\n"
-        f"{ar_line}"
-        f"\"{trans_text}\"\n\n"
-        f"🌐 *{t['translation_lang_lbl']}:* {SUPPORTED_LANGUAGES.get(user_lang, {}).get('label', user_lang)}"
-    )
-
-    if user_lang != 'ar':
-        audio_row = [
-            {"text": f"{t['listen_translation_btn']}", "callback_data": f"play_ayet_{s_no}_{a_no}_trans"},
-            {"text": f"{t['listen_arabic_btn']}", "callback_data": f"play_ayet_{s_no}_{a_no}_ar"}
-        ]
-    else:
-        audio_row = [
-            {"text": f"{t['listen_ayah_mp3']}", "callback_data": f"play_ayet_{s_no}_{a_no}_ar"}
-        ]
-
-    keyboard = {
-        "inline_keyboard": [
-            audio_row,
-            [
-                {"text": f"{t['view_in_surah']}", "web_app": {"url": f"{PORTAL_URL}/?sure={s_no}&ayet={a_no}"}}
-            ],
-            [
-                {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-            ]
-        ]
-    }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    nav = []
+    if a_no > 1:
+        nav.append(btn(t['b_prev'], f"ayet_{s_no}_{a_no - 1}"))
+    if a_no < count:
+        nav.append(btn(t['b_next'], f"ayet_{s_no}_{a_no + 1}"))
+    title = f"{get_surah_display_name(s_no, user_lang)}, {a_no}"
+    edit_or_send_msg(chat_id, verse_message(title, ar_text, trans_text), keyboard(
+        verse_audio_row(t, user_lang, s_no, a_no),
+        nav,
+        [btn(t['b_read'], url=f"{PORTAL_URL}/?sure={s_no}&ayet={a_no}"), btn(t['b_home'], "cmd_start")],
+    ), message_id=message_id)
 
 
 def handle_search(chat_id, query):
     user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-    edition = SUPPORTED_LANGUAGES.get(user_lang, {}).get("edition", "diyanet")
-
+    t = texts(chat_id)
+    query = query.strip()[:80]
     if not query:
-        send_msg(chat_id, "*KURAN MEALİNDE ARAMA*\n\n*Format:* `/ara <kelime>`")
+        ask(chat_id, "WAITING_SEARCH", 'search_prompt')
         return
 
-    send_msg(chat_id, f"🔍 *'{query}'* {t['search_searching_msg']}")
-    
-    encoded_q = urllib.parse.quote(query)
-    res = backend_api(f"/api/fikir/quran/v2/{user_lang}/{edition}/search?q={encoded_q}", "GET")
-    data = res.get("data") or []
+    send_chat_action(chat_id, "typing")
+    edition = SUPPORTED_LANGUAGES[user_lang]["edition"]
+    res = backend_api(f"/api/fikir/quran/v2/{user_lang}/{edition}/search?q={urllib.parse.quote(query)}", "GET")
+    data = res.get("data")
+    # Yeri bilinmeyen ayete varsayılan sure/ayet yazma: yanlış kaynak göstermekten iyidir
+    found = [x for x in data if x.get("surah_number") and x.get("numberInSurah")] if isinstance(data, list) else []
+    again = [btn(t['b_search'], "cmd_ara"), btn(t['b_home'], "cmd_start")]
+    if not found:
+        msg = f"\"{md_escape(query)}\" {t['search_no_results_desc']}" if res.get("success") else t['load_error']
+        send_msg(chat_id, msg, keyboard(again))
+        return
 
-    if isinstance(data, list) and len(data) > 0:
-        total = len(data)
-        results_text = ""
-        for idx, item in enumerate(data[:4], 1):
-            # Yeri bilinmeyen ayete varsayılan sure/ayet yazma: yanlış kaynak göstermekten iyidir
-            s_num, a_num = item.get("surah_number"), item.get("numberInSurah")
-            if not s_num or not a_num:
-                continue
-            s_name, _, _, _ = SURAHS.get(int(s_num), ("", "", 0, ""))
-            tr = item.get("text") or item.get("translation") or ""
-            if len(tr) > 130:
-                tr = tr[:130] + "..."
-            results_text += f"\n*{idx}. {s_name}, {s_num}:{a_num}*\n_{tr}_\n"
-
-        msg = (
-            f"*{t['search_results_title']}*\n\n"
-            f"*{t['search_word_lbl']}:* `{query}`\n"
-            f"*{t['translation_lang_lbl']}:* {SUPPORTED_LANGUAGES.get(user_lang, {}).get('label', user_lang)}\n"
-            f"*{t['search_total_found']}:* `{total}`\n\n"
-            f"{results_text}"
-        )
-        keyboard = {
-            "inline_keyboard": [
-                [
-                    {"text": "🔍 Portal (Modal)", "web_app": {"url": PORTAL_URL}}
-                ],
-                [
-                    {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-                ]
-            ]
-        }
-        send_msg(chat_id, msg, reply_markup=keyboard)
-    else:
-        send_msg(chat_id, f"*{t['search_no_results_title']}*\n\n*'{query}'* {t['search_no_results_desc']}")
+    lines, buttons = [], []
+    for item in found[:4]:
+        s_num, a_num = int(item["surah_number"]), int(item["numberInSurah"])
+        text = item.get("text") or item.get("translation") or ""
+        short = text if len(text) <= 130 else text[:130].rsplit(" ", 1)[0] + "..."
+        name = get_surah_display_name(s_num, user_lang)
+        lines.append(f"*{md_escape(name)}, {s_num}:{a_num}*\n{md_escape(short)}")
+        buttons.append(btn(f"{name} {s_num}:{a_num}", f"ayet_{s_num}_{a_num}"))
+    send_msg(chat_id, f"*{md_escape(query)}*\n{t['results_text']}\n\n" + "\n\n".join(lines),
+             keyboard(buttons[:2], buttons[2:], again))
 
 
-def handle_unlink(chat_id):
-    user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
+def handle_unlink_confirm(chat_id, message_id=None):
+    t = texts(chat_id)
+    edit_or_send_msg(chat_id, f"*{t['b_unlink']}*\n\n{t['unlink_confirm_desc']}", keyboard(
+        [btn(t['b_unlink_yes'], "cmd_unlink_do"), btn(t['b_cancel'], "cmd_profil")],
+    ), message_id=message_id)
+
+
+def handle_unlink(chat_id, message_id=None):
+    t = texts(chat_id)
     res = backend_api("/api/auth/unlink-telegram-bot", "POST", {"telegram_id": str(chat_id)})
-    if res.get("success"):
-        send_msg(chat_id, f"*{t['unlink_success_title']}*\n\n{t['unlink_success_desc']}")
-    else:
-        send_msg(chat_id, f"*{t['unlink_success_title']}*\n\n{res.get('message', 'Error')}")
+    msg = t['unlink_success_desc'] if res.get("success") else md_escape(res.get('message') or t['load_error'])
+    edit_or_send_msg(chat_id, msg, keyboard(home_row(t)), message_id=message_id)
 
 
 def fetch_random_hadith(lang="tr"):
@@ -2257,468 +1961,230 @@ def fetch_random_hadith(lang="tr"):
 def handle_hadis(chat_id, message_id=None):
     """Kullanıcının seçili dilinde rastgele hadis-i şerif sunar"""
     user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-
+    t = texts(chat_id)
     send_chat_action(chat_id, "typing")
-    hadith = fetch_random_hadith(user_lang) or fetch_random_hadith("tr")
 
-    if hadith:
-        col_name = hadith.get("collectionName") or "Hadis-i Şerif"
-        ref = hadith.get("reference") or ""
-        text = (hadith.get("text") or "").strip()
-        arabic = (hadith.get("arabic") or "").strip()
-        attrib = (hadith.get("attribution") or "").strip()
+    msg = None
+    for _ in range(4):  # Telegram'a sığmayan uzun hadis kesilmez, başkası seçilir
+        hadith = fetch_random_hadith(user_lang) or fetch_random_hadith("tr")
+        if not hadith:
+            break
+        arabic = "" if user_lang == "ar" else (hadith.get("arabic") or "").strip()
+        source = " ".join(str(x) for x in (hadith.get("collectionName"), hadith.get("reference")) if x)
+        tail = [x for x in ((hadith.get("attribution") or "").strip(), f"{t['source']}: {source}" if source else "") if x]
+        body = [f"*{t['b_hadith']}*", md_escape(arabic), md_escape((hadith.get("text") or "").strip()), md_escape("\n".join(tail))]
+        candidate = "\n\n".join(x for x in body if x)
+        if hadith.get("text") and len(candidate) <= 4000:
+            msg = candidate
+            break
 
-        msg = f"*{t['hadith_title']}* 📜\n\n"
-        if arabic and user_lang != "ar":
-            msg += f"_{arabic}_\n\n"
-        msg += f"\"{text}\"\n\n"
-        msg += f"📚 *{t['source']}:* `{col_name}`"
-        if ref:
-            msg += f" ({ref})"
-        if attrib:
-            msg += f"\n🗣️ _{attrib}_"
-    else:
-        msg = f"*{t['hadith_title']}* 📜\n\n⚠️ Hadis verisi şu anda yüklenemedi. Lütfen daha sonra tekrar deneyiniz."
-
-    keyboard = {
-        "inline_keyboard": [
-            [
-                {"text": f"{t['another_hadith']}", "callback_data": "cmd_hadis"},
-                {"text": f"🌐 {t['lang_setting_btn']}", "callback_data": "cmd_dil_hadis"}
-            ],
-            [
-                {"text": f"✨ {t['daily_verse_btn']}", "callback_data": "cmd_gunun_ayeti"},
-                {"text": f"🕌 {t['prayers_btn']}", "callback_data": "cmd_namaz_vakitleri"}
-            ],
-            [
-                {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-            ]
-        ]
-    }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    edit_or_send_msg(chat_id, msg or t['load_error'], keyboard(
+        [btn(t['b_more_hadith'], "cmd_hadis"), btn(t['b_home'], "cmd_start")],
+    ), message_id=message_id)
 
 
 def handle_language_menu(chat_id, message_id=None, return_to="cmd_start", page=0):
-    """48 Dilli interaktif ve sayfalamalı dil seçim menüsü"""
-    current_lang = get_user_lang(chat_id)
-    t = I18N.get(current_lang, I18N["tr"])
+    """Sayfalı dil seçim menüsü"""
+    current = get_user_lang(chat_id)
+    t = texts(chat_id)
+    items = list(SUPPORTED_LANGUAGES.items())
+    pages = (len(items) + 9) // 10
+    page = max(0, min(page, pages - 1))
+    buttons = [btn(f"✓ {info['name']}" if code == current else info['name'], f"set_lang:{code}:{return_to}")
+               for code, info in items[page * 10:page * 10 + 10]]
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    rows += [pager(t, page, pages, lambda p: f"lang_page:{p}:{return_to}"), [btn(t['b_back'], return_to)]]
+    edit_or_send_msg(chat_id, f"*{t['b_lang']}*  {page + 1}/{pages}\n\n{t['lang_menu_desc']}",
+                     keyboard(*rows), message_id=message_id)
 
-    lang_items = list(SUPPORTED_LANGUAGES.items())
-    total_langs = len(lang_items)
-    per_page = 10
-    total_pages = (total_langs + per_page - 1) // per_page
-    page = max(0, min(page, total_pages - 1))
 
-    start_idx = page * per_page
-    end_idx = min(start_idx + per_page, total_langs)
-    page_items = lang_items[start_idx:end_idx]
-
-    current_label = SUPPORTED_LANGUAGES.get(current_lang, {}).get('label', current_lang)
-
-    msg = (
-        f"*{t['lang_menu_title']}* 🌐 `({page + 1}/{total_pages})`\n\n"
-        f"{t['lang_menu_desc']}\n\n"
-        f"• *{t['current_lang']}:* {current_label}\n"
-        f"• *Desteklenen Diller:* `48 Dil (Kur'an Meali & Hadisler)`\n\n"
-        f"_{t['lang_menu_footer']}_"
-    )
-
-    buttons = []
-    for i in range(0, len(page_items), 2):
-        row = []
-        for code, info in page_items[i:i+2]:
-            prefix = "✅ " if code == current_lang else ""
-            row.append({
-                "text": f"{prefix}{info['label']}",
-                "callback_data": f"set_lang:{code}:{return_to}"
-            })
-        buttons.append(row)
-
-    # Navigasyon satırı (Sayfalama: ⬅️ Önceki | 📄 Sayfa | Sonraki ➡️)
-    nav_row = []
-    if page > 0:
-        nav_row.append({"text": "⬅️ Önceki", "callback_data": f"lang_page:{page - 1}:{return_to}"})
-    nav_row.append({"text": f"📄 {page + 1}/{total_pages}", "callback_data": f"lang_page:{page}:{return_to}"})
-    if page < total_pages - 1:
-        nav_row.append({"text": "Sonraki ➡️", "callback_data": f"lang_page:{page + 1}:{return_to}"})
-    buttons.append(nav_row)
-
-    back_target = return_to or "cmd_start"
-    back_label = t.get("back_btn", "🔙 Geri")
-    buttons.append([{"text": back_label, "callback_data": back_target}])
-
-    edit_or_send_msg(chat_id, msg, reply_markup={"inline_keyboard": buttons}, message_id=message_id)
+# ad, ülke, enlem, boylam, hesaplama yöntemi
+QUICK_CITIES = {
+    "istanbul": ("İstanbul", "Türkiye", 41.0082, 28.9784, 13),
+    "ankara": ("Ankara", "Türkiye", 39.9334, 32.8597, 13),
+    "elazig": ("Elazığ", "Türkiye", 38.6748, 39.2226, 13),
+    "mekke": ("Mekke", "Suudi Arabistan", 21.4225, 39.8262, 4),
+    "medine": ("Medine", "Suudi Arabistan", 24.4672, 39.6111, 4),
+    "kudus": ("Kudüs", "Filistin", 31.7767, 35.2345, 4),
+    "berlin": ("Berlin", "Almanya", 52.5200, 13.4050, 3),
+    "londra": ("Londra", "Birleşik Krallık", 51.5074, -0.1278, 3),
+    "paris": ("Paris", "Fransa", 48.8566, 2.3522, 12),
+}
 
 
 def handle_city_menu(chat_id, message_id=None):
-    """
-    Şehir seçimi ana menüsü: Popüler dünya & Türkiye şehirleri + Serbest arama
-    """
-    user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
+    t = texts(chat_id)
+    buttons = [btn(info[0], f"quick_city_{key}") for key, info in QUICK_CITIES.items()]
+    edit_or_send_msg(chat_id, f"*{t['b_city']}*\n\n{t['city_text']}", keyboard(
+        buttons[:3], buttons[3:6], buttons[6:],
+        [btn(t['b_city_search'], "cmd_search_city_prompt")],
+        home_row(t),
+    ), message_id=message_id)
 
-    msg = (
-        f"*{t['city_menu_title']}* 🌍\n\n"
-        f"{t['city_menu_desc']}\n\n"
-        f"💡 _{t['astronomy_notice']}_"
-    )
-    keyboard = {
-        "inline_keyboard": [
-            [
-                {"text": "🕋 Mekke", "callback_data": "quick_city_mekke"},
-                {"text": "🕌 Medine", "callback_data": "quick_city_medine"},
-                {"text": "🇵🇸 Kudüs", "callback_data": "quick_city_kudus"}
-            ],
-            [
-                {"text": "🇹🇷 İstanbul", "callback_data": "quick_city_istanbul"},
-                {"text": "🇹🇷 Ankara", "callback_data": "quick_city_ankara"},
-                {"text": "🇹🇷 Elazığ", "callback_data": "quick_city_elazig"}
-            ],
-            [
-                {"text": "🇩🇪 Berlin", "callback_data": "quick_city_berlin"},
-                {"text": "🇬🇧 Londra", "callback_data": "quick_city_londra"},
-                {"text": "🇫🇷 Paris", "callback_data": "quick_city_paris"}
-            ],
-            [
-                {"text": f"{t['search_city_btn']}", "callback_data": "cmd_search_city_prompt"}
-            ],
-            [
-                {"text": f"{t['back_to_prayers']}", "callback_data": "cmd_namaz_vakitleri"},
-                {"text": f"{t['main_menu']}", "callback_data": "cmd_start"}
-            ]
-        ]
+
+def handle_callback(chat_id, data, message_id, first_name=""):
+    screens = {
+        "cmd_start": lambda: handle_menu(chat_id, first_name, message_id),
+        "cmd_profil": lambda: handle_profile(chat_id, message_id),
+        "cmd_gunun_ayeti": lambda: handle_gunun_ayeti(chat_id, "daily", message_id),
+        "cmd_baska_ayet": lambda: handle_gunun_ayeti(chat_id, "random", message_id),
+        "cmd_namaz_vakitleri": lambda: handle_namaz_vakitleri(chat_id, message_id=message_id),
+        "cmd_bildirimler": lambda: handle_notifications_menu(chat_id, message_id),
+        "cmd_ayarlar": lambda: handle_ayarlar(chat_id, message_id),
+        "cmd_city_menu": lambda: handle_city_menu(chat_id, message_id),
+        "cmd_search_city_prompt": lambda: ask(chat_id, "WAITING_CITY_SEARCH", 'city_prompt', message_id, "cmd_city_menu"),
+        "cmd_hadis": lambda: handle_hadis(chat_id, message_id),
+        "cmd_ara": lambda: ask(chat_id, "WAITING_SEARCH", 'search_prompt', message_id),
+        "cmd_yardim": lambda: send_help(chat_id, message_id),
+        "sureler_menu": lambda: handle_surah_list(chat_id, 0, message_id),
+        "cmd_unlink_confirm": lambda: handle_unlink_confirm(chat_id, message_id),
+        "cmd_unlink_do": lambda: handle_unlink(chat_id, message_id),
+        "cmd_dil": lambda: handle_language_menu(chat_id, message_id, "cmd_start"),
+        "cmd_dil_settings": lambda: handle_language_menu(chat_id, message_id, "cmd_ayarlar"),
+        "cmd_dil_hadis": lambda: handle_language_menu(chat_id, message_id, "cmd_hadis"),
+        "cmd_dil_ayet": lambda: handle_language_menu(chat_id, message_id, "cmd_gunun_ayeti"),
     }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    if data in screens:
+        screens[data]()
+    elif data in TOGGLES:
+        handle_toggle(chat_id, data, message_id)
+    elif data in ("notify_enable", "notify_disable"):
+        backend_api("/api/telegram/settings/update", "POST", {
+            "telegram_id": str(chat_id), "telegram_notifications": data == "notify_enable"})
+        handle_notifications_menu(chat_id, message_id)
+    elif data == "notify_test":
+        t = texts(chat_id)
+        send_msg(chat_id, f"*{t['b_test']}*\n\n{t['b_notify']}: {t['status_on']}", keyboard(home_row(t)))
+    elif data.startswith("list_sure:"):
+        handle_surah_list(chat_id, int(data.split(":")[1]), message_id)
+    elif data.startswith("lang_page:"):
+        _, page, return_to = data.split(":")
+        handle_language_menu(chat_id, message_id, return_to, int(page))
+    elif data.startswith("set_lang:"):
+        _, lang, return_to = data.split(":")
+        set_user_lang(chat_id, lang)
+        screens.get(return_to, screens["cmd_start"])()
+    elif data.startswith("play_sure_"):
+        play_surah(chat_id, data.replace("play_sure_", ""))
+    elif data.startswith("play_ayet_"):
+        s_no, a_no, *mode = data.replace("play_ayet_", "").split("_")
+        play_ayah(chat_id, s_no, a_no, audio_mode=mode[0] if mode else None)
+    elif data.startswith("quick_city_"):
+        city = QUICK_CITIES.get(data.replace("quick_city_", ""))
+        if city:
+            name, country, lat, lon, method = city
+            set_user_city(chat_id, name, country, lat, lon, method)
+            handle_namaz_vakitleri(chat_id, name, lat, lon, method, message_id)
+    elif data.startswith("select_city_"):
+        handle_select_city(chat_id, int(data.replace("select_city_", "")), message_id=message_id)
+    elif data.startswith("ayet_"):
+        _, s_no, a_no = data.split("_")
+        show_ayah(chat_id, int(s_no), int(a_no), message_id)
+    elif data.startswith("sure_"):
+        handle_sure(chat_id, data.replace("sure_", ""), message_id=message_id)
 
 
 def process_update(update):
     callback_query = update.get("callback_query")
     if callback_query:
-        chat_id = callback_query["message"]["chat"]["id"]
-        message_id = callback_query["message"]["message_id"]
-        data = callback_query.get("data", "")
         tg_request("answerCallbackQuery", {"callback_query_id": callback_query["id"]})
-
-        if data == "cmd_start":
-            handle_start(chat_id, "Kullanıcı", "/start", message_id=message_id)
-        elif data == "cmd_profil":
-            handle_profile(chat_id, message_id=message_id)
-        elif data == "cmd_gunun_ayeti":
-            handle_gunun_ayeti(chat_id, mode="daily", message_id=message_id)
-        elif data == "cmd_baska_ayet":
-            handle_gunun_ayeti(chat_id, mode="random", message_id=message_id)
-        elif data == "cmd_namaz_vakitleri":
-            handle_namaz_vakitleri(chat_id, message_id=message_id)
-        elif data == "cmd_bildirimler":
-            handle_notifications_menu(chat_id, message_id=message_id)
-        elif data == "cmd_ayarlar":
-            handle_ayarlar(chat_id, message_id=message_id)
-        elif data == "cmd_city_menu":
-            handle_city_menu(chat_id, message_id=message_id)
-        elif data == "cmd_hadis":
-            handle_hadis(chat_id, message_id=message_id)
-        elif data == "cmd_dil":
-            handle_language_menu(chat_id, message_id=message_id, return_to="cmd_start")
-        elif data == "cmd_dil_settings":
-            handle_language_menu(chat_id, message_id=message_id, return_to="cmd_ayarlar")
-        elif data == "cmd_dil_hadis":
-            handle_language_menu(chat_id, message_id=message_id, return_to="cmd_hadis")
-        elif data == "cmd_dil_ayet":
-            handle_language_menu(chat_id, message_id=message_id, return_to="cmd_gunun_ayeti")
-        elif data == "cmd_dil_namaz":
-            handle_language_menu(chat_id, message_id=message_id, return_to="cmd_namaz_vakitleri")
-        elif data.startswith("lang_page:"):
-            # format: lang_page:<page>:<return_to>
-            parts = data.split(":")
-            page_no = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
-            ret_target = parts[2] if len(parts) > 2 else "cmd_start"
-            handle_language_menu(chat_id, message_id=message_id, return_to=ret_target, page=page_no)
-        elif data.startswith("set_lang:"):
-            # format: set_lang:<code>:<return_to>
-            parts = data.split(":")
-            target_lang = parts[1] if len(parts) > 1 else "tr"
-            ret_target = parts[2] if len(parts) > 2 else "cmd_start"
-            set_user_lang(chat_id, target_lang)
-            if ret_target == "cmd_ayarlar":
-                handle_ayarlar(chat_id, message_id=message_id)
-            elif ret_target == "cmd_hadis":
-                handle_hadis(chat_id, message_id=message_id)
-            elif ret_target == "cmd_gunun_ayeti":
-                handle_gunun_ayeti(chat_id, mode="daily", message_id=message_id)
-            elif ret_target == "cmd_namaz_vakitleri":
-                handle_namaz_vakitleri(chat_id, message_id=message_id)
-            elif ret_target == "cmd_city_menu":
-                handle_city_menu(chat_id, message_id=message_id)
-            elif ret_target == "cmd_dil":
-                handle_language_menu(chat_id, message_id=message_id, return_to="cmd_start")
-            else:
-                handle_start(chat_id, "Kullanıcı", "/start", message_id=message_id)
-        elif data.startswith("play_sure_"):
-            s_num = data.replace("play_sure_", "")
-            play_surah(chat_id, s_num)
-        elif data.startswith("play_ayet_"):
-            parts = data.replace("play_ayet_", "").split("_")
-            if len(parts) >= 2:
-                mode = parts[2] if len(parts) > 2 else None
-                play_ayah(chat_id, parts[0], parts[1], audio_mode=mode)
-        elif data == "cmd_search_city_prompt":
-            USER_STATE[chat_id] = "WAITING_CITY_SEARCH"
-            user_lang = get_user_lang(chat_id)
-            t = I18N.get(user_lang, I18N["tr"])
-            edit_or_send_msg(
-                chat_id,
-                f"*{t['search_city_btn'].upper()}* 🌍\n\n"
-                f"{t['city_menu_desc']}\n\n"
-                f"*Örnek aramalar:*\n"
-                f"• `Ağrı Taşlıçay Samanyolu` (Köy / Mahalle)\n"
-                f"• `Samsun Bafra` veya `Elazığ Maden`\n"
-                f"• `Berlin` veya `Almanya`\n"
-                f"• `Tokyo`, `Mekke`, `Medine`, `Londra`\n\n"
-                f"Lütfen aramak istediğiniz konumu mesaj olarak yazınız:",
-                reply_markup={
-                    "inline_keyboard": [
-                        [{"text": f"🔙 {t['back_btn']}", "callback_data": "cmd_city_menu"}]
-                    ]
-                },
-                message_id=message_id
-            )
-        elif data.startswith("quick_city_"):
-            q_map = {
-                "quick_city_mekke": ("Mekke", "Suudi Arabistan", "🇸🇦", 21.4225, 39.8262, 4),
-                "quick_city_medine": ("Medine", "Suudi Arabistan", "🇸🇦", 24.4672, 39.6111, 4),
-                "quick_city_kudus": ("Kudüs", "Filistin", "🇵🇸", 31.7767, 35.2345, 4),
-                "quick_city_istanbul": ("İstanbul", "Türkiye", "🇹🇷", 41.0082, 28.9784, 13),
-                "quick_city_ankara": ("Ankara", "Türkiye", "🇹🇷", 39.9334, 32.8597, 13),
-                "quick_city_elazig": ("Elazığ", "Türkiye", "🇹🇷", 38.6748, 39.2226, 13),
-                "quick_city_berlin": ("Berlin", "Almanya", "🇩🇪", 52.5200, 13.4050, 3),
-                "quick_city_londra": ("Londra", "Birleşik Krallık", "🇬🇧", 51.5074, -0.1278, 3),
-                "quick_city_paris": ("Paris", "Fransa", "🇫🇷", 48.8566, 2.3522, 12),
-            }
-            if data in q_map:
-                c_name, c_country, c_flag, c_lat, c_lon, c_method = q_map[data]
-                set_user_city(chat_id, c_name, c_country, c_lat, c_lon, c_method)
-                handle_namaz_vakitleri(chat_id, city=c_name, lat=c_lat, lon=c_lon, method=c_method, message_id=message_id)
-        elif data.startswith("select_city_"):
-            idx = int(data.replace("select_city_", ""))
-            handle_select_city(chat_id, idx, message_id=message_id)
-        elif data.startswith("set_city_"):
-            city_name = data.replace("set_city_", "").title()
-            set_user_city(chat_id, city_name)
-            handle_namaz_vakitleri(chat_id, city=city_name, message_id=message_id)
-        elif data == "toggle_notify_general":
-            p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
-            perms = (p.get("user") or {}).get("api_permissions") or {}
-            curr = perms.get("telegram_notifications", True)
-            backend_api("/api/telegram/settings/update", "POST", {
-                "telegram_id": str(chat_id),
-                "telegram_notifications": not curr
-            })
-            handle_notifications_menu(chat_id, message_id=message_id)
-        elif data == "toggle_notify_verse":
-            p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
-            perms = (p.get("user") or {}).get("api_permissions") or {}
-            curr = perms.get("notify_daily_verse", True)
-            backend_api("/api/telegram/settings/update", "POST", {
-                "telegram_id": str(chat_id),
-                "notify_daily_verse": not curr
-            })
-            handle_notifications_menu(chat_id, message_id=message_id)
-        elif data == "toggle_notify_prayer":
-            p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
-            perms = (p.get("user") or {}).get("api_permissions") or {}
-            curr = perms.get("notify_prayer_times", True)
-            backend_api("/api/telegram/settings/update", "POST", {
-                "telegram_id": str(chat_id),
-                "notify_prayer_times": not curr
-            })
-            handle_notifications_menu(chat_id, message_id=message_id)
-        elif data == "toggle_notify_security":
-            p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
-            perms = (p.get("user") or {}).get("api_permissions") or {}
-            curr = perms.get("notify_security_alerts", True)
-            backend_api("/api/telegram/settings/update", "POST", {
-                "telegram_id": str(chat_id),
-                "notify_security_alerts": not curr
-            })
-            handle_ayarlar(chat_id, message_id=message_id)
-        elif data == "toggle_2fa_login":
-            p = backend_api("/api/telegram/profile", "POST", {"telegram_id": str(chat_id)})
-            perms = (p.get("user") or {}).get("api_permissions") or {}
-            curr = perms.get("telegram_2fa_login", True)
-            backend_api("/api/telegram/settings/update", "POST", {
-                "telegram_id": str(chat_id),
-                "telegram_2fa_login": not curr
-            })
-            handle_ayarlar(chat_id, message_id=message_id)
-        elif data == "notify_test":
-            try:
-                from services.telegram_notifier import send_test_notification
-                send_test_notification(str(chat_id))
-            except Exception:
-                send_msg(chat_id, "*BİLDİRİM TESTİ*\n\nFİKİR Kuran API bildirim ve güvenlik servisi Telegram asistanınız ile eksiksiz çalışmaktadır.")
-        elif data.startswith("sure_"):
-            handle_sure(chat_id, data.replace("sure_", ""), message_id=message_id)
-        elif data == "sureler_menu":
-            user_lang = get_user_lang(chat_id)
-            t = I18N.get(user_lang, I18N["tr"])
-            keyboard = {
-                "inline_keyboard": [
-                    [{"text": "1. Fâtiha", "callback_data": "sure_1"}, {"text": "2. Bakara", "callback_data": "sure_2"}],
-                    [{"text": "36. Yâsîn", "callback_data": "sure_36"}, {"text": "55. Rahmân", "callback_data": "sure_55"}],
-                    [{"text": "67. Mülk", "callback_data": "sure_67"}, {"text": "112. İhlâs", "callback_data": "sure_112"}],
-                    [{"text": "🌐 Tüm Sureler (Modal)", "web_app": {"url": PORTAL_URL}}],
-                    [{"text": f"🔙 {t['back_btn']}", "callback_data": "cmd_start"}]
-                ]
-            }
-            edit_or_send_msg(chat_id, f"*{t['all_surahs']}*\n\nNumarayla okumak için `/sure <1-114>` yazabilirsiniz.", reply_markup=keyboard, message_id=message_id)
-        elif data == "cmd_unlink_confirm":
-            user_lang = get_user_lang(chat_id)
-            t = I18N.get(user_lang, I18N["tr"])
-            keyboard = {
-                "inline_keyboard": [
-                    [
-                        {"text": f"{t['unlink_yes_btn']}", "callback_data": "cmd_unlink_do"},
-                        {"text": f"{t['unlink_cancel_btn']}", "callback_data": "cmd_profil"}
-                    ]
-                ]
-            }
-            edit_or_send_msg(chat_id, f"*{t['unlink_confirm_title']}*\n\n{t['unlink_confirm_desc']}", reply_markup=keyboard, message_id=message_id)
-        elif data == "cmd_unlink_do":
-            handle_unlink(chat_id)
-        elif data == "cmd_yardim":
-            send_help(chat_id, message_id=message_id)
+        message = callback_query.get("message")
+        if not message:
+            return
+        chat_id = message["chat"]["id"]
+        USER_STATE.pop(chat_id, None)  # başka butona basan kullanıcı artık yazı beklemiyordur
+        handle_callback(chat_id, callback_query.get("data", ""), message["message_id"],
+                        callback_query.get("from", {}).get("first_name", ""))
         return
 
     message = update.get("message")
-    if not message:
-        return
-
-    chat_id = message["chat"]["id"]
-    from_user = message.get("from", {})
-    user_first_name = from_user.get("first_name", "Kullanıcı")
-    text = (message.get("text") or "").strip()
-
+    text = ((message or {}).get("text") or "").strip()
     if not text:
         return
 
-    print(f"[{datetime.now().strftime('%H:%M:%S')}] chat_id={chat_id}: komut alındı -> {text[:40]}")
+    chat_id = message["chat"]["id"]
+    first_name = message.get("from", {}).get("first_name", "")
+    state = USER_STATE.pop(chat_id, None)
 
-    # Bekleyen kullanıcı durumu var mı? (Şehir araması vb.)
-    current_state = USER_STATE.pop(chat_id, None)
-    if current_state == "WAITING_CITY_SEARCH":
-        execute_city_search(chat_id, text)
+    if "start=auth_" in text:
+        handle_start(chat_id, first_name, text)
         return
-
-    if text.startswith("/start") or "start=auth_" in text:
-        handle_start(chat_id, user_first_name, text)
-    elif text.startswith("/profil"):
-        handle_profile(chat_id)
-    elif text.startswith("/bildirim") or text.startswith("/notifications"):
-        handle_notifications_menu(chat_id)
-    elif text.startswith("/vakit") or text.startswith("/namaz"):
-        parts = text.split(maxsplit=1)
-        if len(parts) > 1:
-            handle_namaz_vakitleri(chat_id, city=parts[1].strip())
-        else:
-            handle_namaz_vakitleri(chat_id)
-    elif text.startswith("/oynat") or text.startswith("/dinle") or text.startswith("/ses"):
-        parts = text.split()
-        if len(parts) >= 3 and parts[1].isdigit() and parts[2].isdigit():
-            play_ayah(chat_id, parts[1], parts[2])
-        elif len(parts) >= 2:
-            play_surah(chat_id, parts[1])
-        else:
-            send_msg(chat_id, "*SESLİ TİLAVET KULLANIMI* 🎧\n\n• *Sure Dinle:* `/dinle <sure_no>` (Örn: `/dinle 36` veya `/dinle yasin`)\n• *Ayet Dinle:* `/dinle <sure> <ayet>` (Örn: `/dinle 1 1` veya `/dinle 2 255`)\n\n_Ses dosyaları doğrudan Telegram dahili oynatıcınızda çalınır._")
-    elif text.startswith("/gununayeti") or text.startswith("/ayetgunun"):
-        handle_gunun_ayeti(chat_id)
-    elif text.startswith("/ayar") or text.startswith("/settings"):
-        handle_ayarlar(chat_id)
-    elif text.startswith("/dil") or text.startswith("/lang") or text.startswith("/language"):
-        handle_language_menu(chat_id, return_to="cmd_start")
-    elif text.startswith("/hadis") or text.startswith("/hadith"):
-        handle_hadis(chat_id)
-    elif text.startswith("/sure"):
-        parts = text.split(maxsplit=1)
-        handle_sure(chat_id, parts[1] if len(parts) > 1 else "1")
-    elif text.startswith("/ayet"):
-        handle_ayet(chat_id, text)
-    elif text.startswith("/ara"):
-        parts = text.split(maxsplit=1)
-        handle_search(chat_id, parts[1] if len(parts) > 1 else "")
-    elif text.startswith("/sehir") or text.startswith("/city"):
-        parts = text.split(maxsplit=1)
-        if len(parts) > 1:
-            execute_city_search(chat_id, parts[1].strip())
-        else:
-            handle_city_menu(chat_id)
-    elif text.startswith("/ayir") or text.startswith("/unlink"):
-        user_lang = get_user_lang(chat_id)
-        t = I18N.get(user_lang, I18N["tr"])
-        keyboard = {
-            "inline_keyboard": [
-                [{"text": f"{t['unlink_yes_btn']}", "callback_data": "cmd_unlink_do"}],
-                [{"text": f"{t['unlink_cancel_btn']}", "callback_data": "cmd_profil"}]
-            ]
-        }
-        send_msg(chat_id, f"*{t['unlink_confirm_title']}*\n\n{t['unlink_confirm_desc']}", reply_markup=keyboard)
-    elif text.startswith("/yardim") or text.startswith("/help"):
-        send_help(chat_id)
-    else:
-        # Doğrudan sure adı veya numara yazıldıysa akıllı yönlendir
-        matched = find_surah_by_name_or_no(text)
-        if matched:
-            handle_sure(chat_id, str(matched))
+    if not text.startswith("/"):
+        if state == "WAITING_CITY_SEARCH":
+            execute_city_search(chat_id, text)
+        elif state == "WAITING_SEARCH":
+            handle_search(chat_id, text)
+        elif state == "WAITING_AYAH" or AYAH_REF.match(text):
+            handle_ayet(chat_id, text)
+        elif find_surah_by_name_or_no(text):
+            handle_sure(chat_id, text)
         else:
             send_help(chat_id)
+        return
+
+    command, _, rest = text[1:].partition(" ")
+    command, rest = command.split("@")[0].lower(), rest.strip()
+
+    if command == "start":
+        handle_start(chat_id, first_name, text)
+    elif command.startswith("profil"):
+        handle_profile(chat_id)
+    elif command.startswith(("bildirim", "notifications")):
+        handle_notifications_menu(chat_id)
+    elif command.startswith(("vakit", "namaz")):
+        handle_namaz_vakitleri(chat_id, city=rest or None)
+    elif command.startswith(("oynat", "dinle", "ses")):
+        ref = AYAH_REF.match(rest)
+        if ref:
+            play_ayah(chat_id, ref[1], ref[2])
+        elif find_surah_by_name_or_no(rest):
+            play_surah(chat_id, find_surah_by_name_or_no(rest))
+        else:
+            handle_surah_list(chat_id)
+    elif command.startswith(("gununayeti", "ayetgunun")):
+        handle_gunun_ayeti(chat_id)
+    elif command.startswith(("ayar", "settings")):
+        handle_ayarlar(chat_id)
+    elif command.startswith(("dil", "lang")):
+        handle_language_menu(chat_id)
+    elif command.startswith(("hadis", "hadith")):
+        handle_hadis(chat_id)
+    elif command.startswith("sure"):
+        handle_sure(chat_id, rest)
+    elif command.startswith("ayet"):
+        handle_ayet(chat_id, text)
+    elif command == "ara":
+        handle_search(chat_id, rest)
+    elif command.startswith(("sehir", "city")):
+        if rest:
+            execute_city_search(chat_id, rest)
+        else:
+            handle_city_menu(chat_id)
+    elif command.startswith(("ayir", "unlink")):
+        handle_unlink_confirm(chat_id)
+    else:
+        send_help(chat_id)
 
 
 def send_help(chat_id, message_id=None):
-    user_lang = get_user_lang(chat_id)
-    t = I18N.get(user_lang, I18N["tr"])
-    msg = (
-        f"*{t['welcome_title']} - {t['help_cmd_guide']}* 📖\n\n"
-        f"*{t['help_basic_cmds']}:*\n"
-        f"• `/start` — {t['main_menu']}\n"
-        f"• `/dil` / `/lang` — {t['lang_menu_title']} (5 Languages)\n"
-        f"• `/hadis` — {t['hadith_title']}\n"
-        f"• `/dinle <sure> [ayet]` — MP3\n"
-        f"• `/namaz [şehir]` — {t['prayers_title']}\n"
-        f"• `/sehir [şehir/ülke/köy]` — {t['city_menu_title']}\n"
-        f"• `/sure <1-114>` — {t['surah_info_lbl']}\n"
-        f"• `/gununayeti` — {t['daily_verse_btn']}\n"
-        f"• `/ara <kelime>` — {t['search_results_title']}\n"
-        f"• `/profil` — {t['profile_btn']}\n"
-        f"• `/bildirim` — {t['notify_mgmt_title']}\n"
-        f"• `/ayarlar` — {t['settings_btn']}\n"
-        f"• `/ayir` — {t['unlink_btn']}\n\n"
-        f"🎧 *{t['help_audio_note']}*"
-    )
-    keyboard = {
-        "inline_keyboard": [
-            [
-                {"text": f"{t['quran_portal_btn']} (Modal)", "web_app": {"url": PORTAL_URL}},
-                {"text": f"{t['my_profile_btn']} (Modal)", "web_app": {"url": f"{PORTAL_URL}/profile"}}
-            ],
-            [
-                {"text": f"🌐 {t['lang_setting_btn']}", "callback_data": "cmd_dil"},
-                {"text": f"📜 {t['hadith_btn']}", "callback_data": "cmd_hadis"}
-            ],
-            [
-                {"text": f"✨ {t['daily_verse_btn']}", "callback_data": "cmd_gunun_ayeti"},
-                {"text": f"🕌 {t['prayers_btn']}", "callback_data": "cmd_namaz_vakitleri"}
-            ],
-            [
-                {"text": f"⚙️ {t['settings_btn']}", "callback_data": "cmd_ayarlar"},
-                {"text": f"🏠 {t['main_menu']}", "callback_data": "cmd_start"}
-            ]
-        ]
-    }
-    edit_or_send_msg(chat_id, msg, reply_markup=keyboard, message_id=message_id)
+    t = texts(chat_id)
+    edit_or_send_msg(chat_id, t['help_text'], keyboard(
+        [btn(t['b_surahs'], "sureler_menu"), btn(t['b_search'], "cmd_ara")],
+        home_row(t),
+    ), message_id=message_id)
+
+
+def setup_profile():
+    try:
+        if apply_profile(tg_request, upload_file_to_telegram):
+            print("[PROFIL] Ad, açıklama, komutlar ve logo güncel.")
+    except Exception as e:
+        print(f"[PROFIL ERROR] {e}")
 
 
 def main():
-    print("🚀 Bot dinleme döngüsü (long-polling) aktif...")
+    print("Bot dinliyor...")
+    threading.Thread(target=setup_profile, daemon=True).start()
     offset = 0
 
     while True:

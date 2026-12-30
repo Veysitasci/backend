@@ -48,7 +48,7 @@ class TestTelegramLinkFlow(unittest.TestCase):
                 done = client.post(
                     '/api/auth/verify-telegram-device', headers=AGENT, json={'token': '654321', 'tg_id': '555'})
             self.assertEqual(done.status_code, 200, done.get_json())
-            self.assertIn(SITE + '/profile', str(sent.call_args))
+            self.assertIn('notify_enable', str(sent.call_args))
             with app.app_context():
                 self.assertEqual(db.session.get(User, user_id).telegram_id, '555')
 

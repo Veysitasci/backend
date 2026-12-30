@@ -2197,7 +2197,6 @@ def telegram_device_info():
 def verify_telegram_device():
     try:
         import os
-        from flask import current_app
         from backend.models.user import User
         from backend.extensions import db
         from datetime import datetime
@@ -2341,37 +2340,20 @@ def verify_telegram_device():
         db.session.commit()
 
         # Bot üzerinden başarı mesajı ve zengin butonlar gönder
-        portal_url = current_app.config['PORTAL_URL']
         success_keyboard = {
             "inline_keyboard": [
                 [
-                    {"text": "🔔 Bildirimleri Aç", "callback_data": "notify_enable"},
-                    {"text": "🔕 Kapalı Kalsın", "callback_data": "notify_disable"}
+                    {"text": "Bildirimleri aç", "callback_data": "notify_enable"},
+                    {"text": "Kapalı kalsın", "callback_data": "notify_disable"}
                 ],
-                [
-                    {"text": "👤 Profilim (Modal)", "web_app": {"url": f"{portal_url}/profile"}},
-                    {"text": "📖 Portala Git", "web_app": {"url": portal_url}}
-                ],
-                [
-                    {"text": "✨ Günün Ayeti", "callback_data": "cmd_gunun_ayeti"},
-                    {"text": "🕌 Namaz Vakitleri", "callback_data": "cmd_namaz_vakitleri"}
-                ],
-                [
-                    {"text": "⚙️ Bot Ayarları", "callback_data": "cmd_ayarlar"}
-                ]
+                [{"text": "Ana menü", "callback_data": "cmd_start"}]
             ]
         }
         success_msg = (
-            f"🎉 *Bağlantı Başarıyla Tamamlandı!*\n\n"
-            f"Sayın *{escape_markdown(user.full_name or user.username)}*,\n"
-            f"FİKİR Kuran API hesabınız Telegram asistanınıza başarıyla bağlandı.\n\n"
-            f"🌟 *Artık botun tüm özelliklerini tam yetkiyle kullanabilirsiniz:*\n"
-            f"• 👤 Web profiliniz & istatistikleriniz senkronize\n"
-            f"• 🔐 2FA Güvenli hesap giriş koruması\n"
-            f"• 📖 114 Sure mealleri ve sesli tilavetler\n\n"
-            f"🔔 *Bildirim Tercihi:*\n"
-            f"Günlük ayet, ezan vakitleri ve güvenlik bildirimlerini Telegram'dan almak ister misiniz?\n"
-            f"Aşağıdaki butonlardan seçiminizi yapabilirsiniz:"
+            f"*Hesabınız bağlandı*\n\n"
+            f"Merhaba {escape_markdown(user.full_name or user.username)}, "
+            f"giriş kodlarını ve bildirimleri artık buradan alabilirsiniz.\n\n"
+            f"Günlük ayet, namaz vakti ve güvenlik bildirimleri gönderilsin mi?"
         )
         send_telegram_message(telegram_id, success_msg, reply_markup=success_keyboard)
 
