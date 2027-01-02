@@ -823,50 +823,13 @@ def delete_account(current_user):
             return jsonify({'message': 'Quran API erişiminiz başarıyla kaldırıldı'}), 200
 
         # ── KAPSAM: tam hesap silme ───────────────────────────────────────
-        # SİLME İŞLEMLERİ: Foreign Key kısıtlamalarına takılmamak için ilişkili tabloları temizle
-        from sqlalchemy import text
-        
-        # 1. Silinecek Tablolar (user_id bazlı)
-        tables_to_delete = [
-            "device_tokens", "user_session", "user_stats", "user_activity_log",
-            "leaderboard", "leaderboard_history", "user_book", "user_qada",
-            "user_qada_daily", "user_prayer_daily", "user_tasbih", "tasbih_session",
-            "user_badge", "hatim_join_request", "event_participants", 
-            "routine_participants", "question_votes", "question_comments", 
-            "questions", "feedbacks", "event_photo_favorites", "event_photo_comments",
-            "api_request_log", "api_permission"
-        ]
-        
-        for table in tables_to_delete:
-            try:
-                db.session.execute(text(f"DELETE FROM {table} WHERE user_id = :uid"), {'uid': user_id})
-                db.session.commit()
-            except Exception as e:
-                db.session.rollback()
-                logger.warning(f"Could not clean table {table}: {e}")
-
-        # 2. Güncellenecek Tablolar (user_id NULL yapılacak)
-        updates = [
-            ("hatim_part", "atanan_kullanici_id"),
-            ("events", "created_by"),
-            ("routines", "created_by"),
-            ("announcements", "created_by")
-        ]
-        
-        for table, col in updates:
-            try:
-                if table == "hatim_part":
-                    db.session.execute(text(f"UPDATE {table} SET atanan_kullanici = NULL, atanan_kullanici_id = NULL, durum = 'Boş', alinma_tarihi = NULL, okunma_tarihi = NULL WHERE atanan_kullanici_id = :uid"), {'uid': str(user_id)})
-                else:
-                    db.session.execute(text(f"UPDATE {table} SET {col} = NULL WHERE {col} = :uid"), {'uid': user_id})
-                db.session.commit()
-            except Exception as e:
-                db.session.rollback()
-                logger.warning(f"Could not update table {table}: {e}")
-        
-        # Kullanıcıyı sil
-        db.session.delete(user)
-        db.session.commit()
+        from backend.services.account_deletion import AccountDeletionBlocked, delete_user_completely
+        try:
+            delete_user_completely(db.session, user_id)
+            db.session.commit()
+        except AccountDeletionBlocked:
+            db.session.rollback()
+            return jsonify({'message': 'Son yönetici hesabı silinemez. Önce başka bir yönetici atayın.'}), 409
         
         logger.info(f"Account deleted: {username} ({email})")
         return jsonify({'message': 'Hesabınız başarıyla silindi'}), 200
